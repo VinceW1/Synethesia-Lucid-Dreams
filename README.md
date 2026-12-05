@@ -4,7 +4,7 @@
 
 A browser rhythm-fantasy RPG about falling into the dreams of a sleeping knight, learning the music of the things that broke him, and waking up with a piece of the dream still in your hands. Every enemy is a song. Every song is a fight. Every fight is a memory you were not supposed to hear.
 
-- **Play it now:** download or clone this repository and serve [`slice/index.html`](slice/index.html) with any static server (see [Running it](#running-it)) — the whole of *Dream 01: Dark Knight Fantasy*, ten ranks deep
+- **Play it now:** serve the repository root with any static server (see [Running it](#running-it)). The root [`index.html`](index.html) is a **launcher** that sends you to whichever version is live — today, the whole of *Dream 01: Dark Knight Fantasy*, ten ranks deep.
 - **Built with:** HTML5 Canvas, vanilla JavaScript and Web Audio. No build step, no frameworks, no packages, no image or audio files. Every picture is drawn in code; every note is synthesised live.
 - **The dream ahead:** *Harvest & Hearth* (farm + cooking), *The Quiet Choir*, *The Open Window*, and ten more enemies waiting beyond the first ten.
 
@@ -44,10 +44,19 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 ---
 
 ## Version log
+**Every version gets an entry here before it is tagged and pushed.** Newest first. Each entry says exactly what changed, so you can decide whether an older version was better. Rollback steps are [below](#going-back-to-an-older-version). To switch which version is live without touching git, see [Which version is live](#which-version-is-live-and-how-to-switch-it).
 
-**Every version gets an entry here before it is tagged and pushed.** Newest first. Each entry says exactly what changed, so you can decide whether an older version was better. Rollback steps are [below](#going-back-to-an-older-version).
+### v0.2.1-repo — Versioned repository layout *(current layout)*
 
-### v0.2.1 — The Gentle Opening & Touch Pulse *(current)*
+*Not a gameplay change. The repo now keeps every version side by side and lets you switch which one is live in one line.*
+
+- **The root `index.html` is now a launcher, not a game.** It reads `versions/versions.json` and sends you to whatever build is listed as `current`. The old 372 KB single-file prototype no longer sits at the root pretending to be the game — which is what got published by mistake.
+- **Old versions are kept and labelled.** The legacy prototype moved to `versions/000-legacy-glyph-prototype/` (v0.1.x). The ten-enemy game moved to `current/`. Both folders are intact; this was a move, so git history follows the files.
+- **Switch the live version by editing one value.** `node tools/set-version.js v0.1.x` switches and checks the folder exists; `node tools/set-version.js --check` verifies the live entry. Or edit `"current"` in `versions/versions.json` and refresh — no rebuild, no code change.
+- **Safety rails.** The launcher has an **All versions** list that works even if the registry fails to parse, and the switch tool refuses an entry whose folder is missing, so you can never point the live link at nothing.
+- **Nothing visual changed.** `current/` is byte-identical to the v0.2.1 ten-enemy game you liked. No enemies, mechanics, colours or charts were touched.
+
+### v0.2.1 — The Gentle Opening & Touch Pulse
 
 *The first three ranks stop hazing new dreamers, and the touch test finally shows its heartbeat.*
 
@@ -96,7 +105,7 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 
 **Docs**
 - This README gains the credits block, the full design, the ten-enemy roster, the ten-more roadmap and the version-log promise.
-- `slice/AGENTS.md` now records the chord cap, the ten-chart roster, the underling visual language and the new art/audio paths.
+- `current/AGENTS.md` now records the chord cap, the ten-chart roster, the underling visual language and the new art/audio paths.
 
 ### v0.1.1 — Timing & fairness pass
 
@@ -113,7 +122,7 @@ Fixes the three open GitHub issues.
 - **Issue #3 — WASD + F works.** Keyboard input is read from physical key codes and no longer dies in touch mode: touch mode keeps WASD + F live so a hybrid laptop can switch surfaces. IJKL + H and arrows are first-class modes.
 - **Issue #3 — LOCK is always there.** The target button is an 80 px disc on touch and a compact pill above Pause on pointer devices; it can be clicked, tapped and activated from the keyboard (Enter/Space).
 - **Issue #3 — Surface choice.** Settings offers Touch and keyboard, and auto-detection defaults to touch on phones/tablets/coarse pointers and to WASD on touchscreen laptops.
-- Docs: `slice/AGENTS.md`, `GAME_PROMPT.md`, `GAME_PROMPT.txt` and `HANDOVER.md` updated to match.
+- Docs: `current/AGENTS.md`, `GAME_PROMPT.md`, `GAME_PROMPT.txt` and `HANDOVER.md` updated to match.
 
 ### v0.1.0 — Initial public import
 
@@ -141,12 +150,19 @@ That is the promise: **no version is pushed without its README entry.** The tag,
 
 ## Running it
 
+Serve the **repository root**, not a game folder — the launcher needs to reach both `versions/` and `current/`.
+
 ```bash
-cd slice
-bun tools/serve.js      # or: python -m http.server 4173
+bun tools/serve-root.js       # or: python -m http.server 4181
 ```
 
-Open <http://127.0.0.1:4173/>. Any static file server works; there is nothing to compile.
+Open <http://127.0.0.1:4181/>. The launcher reads `versions/versions.json` and sends you to the live build. Any static file server works; there is nothing to compile.
+
+To run one version on its own, `cd` into its folder and start any server:
+
+```bash
+cd current && bun tools/serve.js     # the live ten-enemy build
+```
 
 **Controls** (switchable in Settings, live, mid-battle):
 
@@ -164,17 +180,43 @@ Open <http://127.0.0.1:4173/>. Any static file server works; there is nothing to
 ### Repository layout
 
 ```
-slice/            the game (this is the live build — edit here)
-  index.html      markup, overlays, HUD, ten-rank map, script order
-  css/game.css    the whole look (cozy-paper storybook + print-shadow UI)
-  js/             util, audio, art, chart, gear, enemies, ui, menu,
-                  selector, armoury, breathing, battle, battle_render, app
-  AGENTS.md       architecture & balance authority — read before changing code
-  GAME_PROMPT.md  detailed design + implementation brief (GAME_PROMPT.txt is the same, plain)
-  HANDOVER.md     Step 1 → Step 2 handover notes
-index.html        legacy single-file prototype (the "parts/") — not the live game
-parts/            legacy prototype assets
+index.html                      LAUNCHER ONLY — redirects to the live version. Never put game code here.
+tools/
+  serve-root.js                 preview server for the whole repo (launcher + every version)
+  set-version.js                switch the live version, with a check that its folder exists
+versions/
+  versions.json                 THE REGISTRY — `current` names the live version
+  launcher.css                  styling for the root launcher
+  000-legacy-glyph-prototype/   v0.1.x, the old four-world prototype (archived, untouched)
+current/                        v0.2.1 — the live ten-enemy game
+  index.html                    markup, overlays, HUD, ten-rank map, script order
+  css/game.css                  the whole look
+  js/                           util, audio, art, chart, gear, enemies, ui, menu,
+                                selector, armoury, breathing, battle, battle_render, app
+  tools/serve.js                server for running this folder alone
+  AGENTS.md                     architecture & balance authority — read before changing code
+  GAME_PROMPT.md                design brief (GAME_PROMPT.txt is the same, plain)
+  HANDOVER.md                   Step 1 → Step 2 handover notes
 ```
+
+### Which version is live, and how to switch it
+
+The root `index.html` never contains game code. It reads `versions/versions.json` and links to whichever folder is listed as `current`. Switching versions is a one-line edit:
+
+```bash
+node tools/set-version.js                 # list every version and where it lives
+node tools/set-version.js --check         # confirm the live folder still exists
+node tools/set-version.js v0.1.x          # make an older version live
+node tools/set-version.js v0.2.1          # put the ten-enemy game back
+```
+
+Or skip the tool: open `versions/versions.json`, change `"current"` to another `"id"`, and refresh the root page. The launcher also has an **All versions** list if the registry fails to load, so a broken JSON file never leaves you with a blank page.
+
+**Rules that keep this safe**
+
+1. A shipped version folder is never edited. New work becomes a new folder and a new registry entry.
+2. The root `index.html` stays a launcher. If it ever contains the game itself, a bad build takes down the only working link.
+3. Tags and Releases still exist for downloading any version as a zip. Folders are for switching live; tags are for the archive.
 
 ---
 
@@ -187,7 +229,7 @@ Git tags and GitHub **Releases** are the same thing here: tag a commit, attach i
 1. Open the repository → **Releases** (right sidebar) — or **Tags** if you only see tags.
 2. Pick the version you want, e.g. `v0.1.0` or `v0.2.0`.
 3. Download **Source code (zip)** to play that version offline, or click the tag to browse its files.
-4. To run a downloaded version: unzip it, `cd` into the `slice/` folder and start any static server (`bun tools/serve.js`).
+4. To run a downloaded version from an old tag: unzip it, `cd` into the `slice/` folder (this layout, before the version folders existed) and start any static server (`bun tools/serve.js`).
 
 ### From the command line
 
@@ -318,7 +360,7 @@ A rhythm-combat RPG. **Ten fights, one road, one armoury.** The first three teac
 ## Known limitations
 
 - There is no automated test suite. Everything is verified in the running page (DOM state, console, direct calls with the scene paused).
-- Balance figures in `slice/AGENTS.md` were measured with one-off harnesses and are labelled as such; the ten-fight ramp has not been re-measured end-to-end with every gear combination.
+- Balance figures in `current/AGENTS.md` were measured with one-off harnesses and are labelled as such; the ten-fight ramp has not been re-measured end-to-end with every gear combination.
 - Touch was verified through emulation, not physical hardware; the mobile layout and audio have not been exhaustively checked.
 - Audio was verified by code path and runtime calls, not auditioned on every speaker/headphone setup.
 - Only Dream 01 exists. The farm/cooking dream, the Quiet Choir, the Open Window, the second ten enemies and the Enemy XX finale are design, not code.

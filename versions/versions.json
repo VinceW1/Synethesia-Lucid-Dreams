@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "updated": "2026-12-05",
+  "notes": "The single source of truth for which build is live. index.html at the repo root reads this file. To roll back, change \"current\" to another id and run `node tools/set-version.js <id>`. Every game folder lives under versions/ and is never edited after it ships.",
+  "current": "v0.2.1",
+  "versions": [
+    {
+      "id": "v0.2.1",
+      "label": "Current — The Tenfold Road + Gentle Opening",
+      "path": "current/",
+      "game": "Dream 01: Dark Knight Fantasy",
+      "status": "live",
+      "enemies": 10,
+      "summary": "Ten fantasy ranks, max two simultaneous beats, touch pulse, gentler opening ranks.",
+      "tag": "v0.2.1"
+    },
+    {
+      "id": "v0.1.x",
+      "label": "Legacy — glyph prototype",
+      "path": "versions/000-legacy-glyph-prototype/",
+      "game": "Original single-file prototype (four dream worlds)",
+      "status": "archived",
+      "enemies": 0,
+      "summary": "The old root index.html built from parts/. Three enemies of the old design, purple palette. Kept for reference only.",
+      "tag": "v0.1.1"
+    }
+  ]
+}

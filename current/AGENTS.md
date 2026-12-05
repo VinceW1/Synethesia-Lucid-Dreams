@@ -1,22 +1,28 @@
-# Synesthesia // Lucid Dreams — the playable vertical slice (`slice/`)
+# Synesthesia // Lucid Dreams — the playable vertical slice (`current/`)
 
-## The two versions in this repository
+## Where this folder sits
+
+The repository is **versioned**: every shipped build keeps its own folder and the root `index.html` is only a launcher.
 
 | Path | What it is | Rules |
 | --- | --- | --- |
-| `/index.html` (built from `parts/` with `parts/build.sh`) | The older, larger single-file build | **Treated as legacy architecture: do not copy its shape.** Only change it if explicitly asked, and then edit `parts/`, never the generated `index.html`. |
-| `slice/` | The active playable vertical slice | All new work happens here. |
+| `/index.html` | The **launcher** | Reads `versions/versions.json` and links to the live build. Never put game code here. |
+| `versions/versions.json` | The version registry | `current` names the live version. `node tools/set-version.js <id>` switches it. |
+| `current/` (this folder) | The live playable game — v0.2.1, ten enemies | All new work happens here. |
+| `versions/000-legacy-glyph-prototype/` | The old four-world single-file prototype, built from its `parts/` | **Legacy: do not copy its shape**, and never edit the generated `index.html` — edit its `parts/`. |
 
-`slice/` is plain classic `<script>` files plus one stylesheet. No build step, no bundler, no dependencies, no assets, no network calls. It must run by opening `slice/index.html` or through `slice/tools/serve.js` (Bun). Do not introduce npm packages, TypeScript, frameworks, a bundler, or remote fonts.
+When a new version ships, copy this folder to a new version folder, add a registry entry, and repoint `current`. A shipped folder is not edited afterwards.
+
+`current/` is plain classic `<script>` files plus one stylesheet. No build step, no bundler, no dependencies, no assets, no network calls. It must run by opening `current/index.html` or through `current/tools/serve.js` (Bun). Do not introduce npm packages, TypeScript, frameworks, a bundler, or remote fonts.
 
 ## Run and check
 
 ```sh
 # serve (Bun). 127.0.0.1 only, never 0.0.0.0
-cd slice && bun tools/serve.js          # http://127.0.0.1:4173/
+cd current && bun tools/serve.js        # http://127.0.0.1:4173/
 
 # syntax check every script (run after every edit)
-cd slice && for f in js/*.js; do bun build "$f" --outfile "/tmp/check-$(basename "$f")" >/tmp/check.log 2>&1 || { echo "SYNTAX FAIL: $f"; cat /tmp/check.log; exit 1; }; done; echo "ALL JS PARSE OK"
+cd current && for f in js/*.js; do bun build "$f" --outfile "/tmp/check-$(basename "$f")" >/tmp/check.log 2>&1 || { echo "SYNTAX FAIL: $f"; cat /tmp/check.log; exit 1; }; done; echo "ALL JS PARSE OK"
 ```
 
 There is no test suite. Verify behaviour in the running page (Console / `preview_evaluate`), not by reading the code back.
