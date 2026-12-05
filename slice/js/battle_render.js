@@ -74,9 +74,13 @@
       h.bossShield.textContent = this.enc.shieldLabel || ('Shielded · −' + (this.enc.shieldPct || 20) + '%');
     }
     if (h.bossSplits) {
-      if (this.model === 'goblin') {
-        var pack = this.aliveMinions().length;
-        U.setText(h.bossSplits, pack ? 'Pack ' + (pack + 1) : 'Chief alone');
+      if (this.enc.lackeys && this.enc.lackeys.length) {
+        var guards = this.aliveMinions().length;
+        U.setText(h.bossSplits, guards
+          ? (this.model === 'goblin' ? 'Pack ' + (guards + 1) : 'Guard ' + guards)
+          : (this.model === 'goblin' ? 'Chief alone' : 'Alone'));
+      } else if (this.enc.voiceLabel) {
+        U.setText(h.bossSplits, this.enc.voiceLabel);
       } else {
         U.setText(h.bossSplits, this.splits === 0 ? 'Whole' : this.splits === 1 ? 'Split I' : 'Split II');
       }
@@ -99,7 +103,13 @@
   BattleScene.prototype.syncMinions = function () {
     var h = this.hud;
     if (!h || !h.minionRail) return;
-    h.minionRail.setAttribute('aria-label', this.model === 'goblin' ? 'The goblin pack' : 'Splintered slimes');
+    var noRail = this.model === 'bone';
+    if (h.minionRail.hidden !== noRail) {
+      h.minionRail.hidden = noRail;
+      if (noRail) h.minionRail.setAttribute('aria-hidden', 'true');
+      else h.minionRail.removeAttribute('aria-hidden');
+    }
+    h.minionRail.setAttribute('aria-label', this.enc.railLabel || (this.model === 'goblin' ? 'The goblin pack' : 'Enemy guards'));
     var alive = this.aliveMinions();
     /* The set of living chips changes only on spawn/split/death; those paths
        mark the rail dirty instead of rebuilding an id signature every frame. */
@@ -110,7 +120,7 @@
       for (var i = 0; i < alive.length; i++) {
         var m = alive[i];
         var chip = document.createElement('button');
-        chip.className = 'minion-chip' + (this.model === 'goblin' ? ' is-goblin' : '');
+        chip.className = 'minion-chip' + (this.model === 'goblin' ? ' is-goblin' : ' is-brood');
         chip.setAttribute('data-target', m.id);
         chip.setAttribute('aria-label', 'Lock onto ' + (m.label || m.name));
         var dot = document.createElement('span');
@@ -206,6 +216,9 @@
       return;
     }
 
+    /* Build the screen-space glow gradients before the shake transform, so a
+       shaken frame cannot bake its offset into a cached gradient. */
+    this.ensureGlowCaches(g);
     var shake = (this.shake > 0 && !UI.gentle()) ? this.shake : 0;
     g.save();
     if (shake) g.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake * .7);
@@ -238,7 +251,9 @@
       var gl = U.clamp01((now - this.victoryAt) / 1.2);
       g.save();
       g.globalCompositeOperation = 'lighter';
-      U.softCircle(g, w / 2, h * .48, Math.min(w, h) * (.3 + gl * .5), '#ffe6b5', .12 * (1 - gl * .4));
+      g.globalAlpha = .14 * (1 - gl * .4);
+      var glowSize = Math.min(w, h) * (.6 + gl);
+      g.drawImage(this._victoryGlow, w / 2 - glowSize / 2, h * .48 - glowSize / 2, glowSize, glowSize);
       g.restore();
     }
     Art.drawVignette(g, w, h, .48);
@@ -247,29 +262,54 @@
   BattleScene.prototype.drawArena = function (g, view, now) {
     var w = view.w, h = view.h;
     var goblin = this.model === 'goblin';
+    var bone = this.model === 'bone';
+    var slime = this.model === 'slime';
+    var foe = !goblin && !bone && !slime;
+    var style = foe && Art.FOE_STYLES ? Art.FOE_STYLES[this.model] : null;
     Art.drawArena(g, w, h, this.t, {
       scale: view.dpr,
-      fogColor: goblin ? '#786b72' : '#65749b'
+      fogColor: bone ? '#5d6885' : goblin ? '#786b72' : foe ? (this.enc.fogColor || '#5d6b84') : '#65749b'
     });
     if (goblin) Art.drawGoblinCamp(g, w, h, this.t);
+    else if (bone) Art.drawBoneNave(g, w, h, this.t);
+    else if (foe) Art.drawFoeBiome(g, w, h, this.t, this.enc.arena || 'web');
 
     /* the ritual beneath the fighter */
     var gx = this.geom.cx, gy = this.geom.cy;
-    var runeCol = goblin
-      ? (this.phase === 'attack' ? '#ffb36c' : '#d6a45c')
-      : (this.phase === 'attack' ? '#f3b36c' : '#b493ff');
-    Art.drawRuneRing(g, gx, gy, this.geom.bossR * 2.45, this.t, runeCol, goblin ? .11 : .14);
-    var halo = g.createRadialGradient(gx, gy, 0, gx, gy, this.geom.bossR * 3.4);
-    halo.addColorStop(0, goblin
-      ? (this.phase === 'attack' ? 'rgba(255,153,88,.11)' : 'rgba(214,164,92,.07)')
-      : (this.phase === 'attack' ? 'rgba(255,153,88,.10)' : 'rgba(176,112,255,.08)'));
-    halo.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = halo;
+    var runeCol = bone
+      ? (this.phase === 'attack' ? '#b9d4ff' : '#8ea7d8')
+      : goblin
+        ? (this.phase === 'attack' ? '#ffb36c' : '#d6a45c')
+        : foe && style
+          ? (this.phase === 'attack' ? style.accent : style.glow)
+          : (this.phase === 'attack' ? '#f3b36c' : '#b493ff');
+    Art.drawRuneRing(g, gx, gy, this.geom.bossR * 2.45, this.t, runeCol, bone ? .16 : goblin ? .11 : foe ? .13 : .14);
+    /* The halo is anchored to the arena, so build it once per model/phase
+       and reuse it; a gradient per frame is exactly what the perf rule bans. */
+    var haloKey = (bone ? 'b' : goblin ? 'g' : foe ? 'f' + this.model : 's') + (this.phase === 'attack' ? 'a' : 'd');
+    if (!this._arenaHalo || !this._arenaHalo[haloKey]) this.ensureGlowCaches(g);
+    g.fillStyle = this._arenaHalo[haloKey];
     g.beginPath(); g.arc(gx, gy, this.geom.bossR * 3.4, 0, TAU); g.fill();
+
+    /* A metronome you can see: one ring per beat, born at the ritual circle. */
+    if (this.timeline) {
+      var beatNow = (now - this.startAt) / this.spb;
+      if (beatNow >= 0) {
+        var bf = beatNow - Math.floor(beatNow);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = U.rgba(runeCol, (1 - bf) * (1 - bf) * .14);
+        g.lineWidth = 1 + (1 - bf) * 1.6;
+        g.beginPath();
+        g.arc(gx, gy, this.geom.bossR * (2.35 + bf * .38), 0, TAU);
+        g.stroke();
+        g.restore();
+      }
+    }
 
     this.drawEmbers(g, view, .55);
     /* low fog across the bridge */
-    Art.drawFog(g, w, h, this.t * .7 + 4, goblin ? '#6a5b60' : '#495b7e', .8);
+    Art.drawFog(g, w, h, this.t * .7 + 4, bone ? '#4a5470' : goblin ? '#6a5b60' : '#495b7e', .8);
   };
 
   BattleScene.prototype.drawEmbers = function (g, view, alphaScale) {
@@ -281,7 +321,12 @@
       var tw = .4 + .6 * (Math.sin(this.t * 1.8 + e.phase) * .5 + .5);
       g.fillStyle = 'rgba(255,211,150,' + (e.alpha * tw * (alphaScale == null ? 1 : alphaScale)) + ')';
       g.beginPath(); g.arc(e.x, e.y, e.r, 0, TAU); g.fill();
-      if (lv.glowEvery && i % lv.glowEvery === 0) U.softCircle(g, e.x, e.y, e.r * 6, '#ffc985', e.alpha * .2);
+      if (lv.glowEvery && i % lv.glowEvery === 0) {
+        g.save();
+        g.globalAlpha = e.alpha * .12;
+        g.drawImage(this._emberGlow, e.x - e.r * 6, e.y - e.r * 6, e.r * 12, e.r * 12);
+        g.restore();
+      }
     }
     g.restore();
   };
@@ -301,8 +346,11 @@
       if (p < .28 || p > 1.05) continue;
       var a = this.geom.anchors[n.lane];
       var origin = this.telegraphOrigin(n, now);
-      var laneCol = n.ambush ? '#ff8a6a' : Chart.LANES[n.lane].color;
-      var alpha = U.clamp((p - .28) / .72, 0, 1) * (n.ambush ? .21 : .12);
+      /* Underling throws are cold blue and dashed; the chief's are the lane
+         colour and solid. The player can see whose hand is moving. */
+      var under = this.isUnderlingNote(n);
+      var laneCol = under ? '#9fe8ff' : n.ambush ? '#ff8a6a' : Chart.LANES[n.lane].color;
+      var alpha = U.clamp((p - .28) / .72, 0, 1) * (under ? .17 : n.ambush ? .21 : .12);
       var midX = (origin.x + a.x) / 2 + (Math.random() - .5) * 2;
       var midY = (origin.y + a.y) / 2 + Math.sin(this.t * 3 + i) * 14;
       g.save();
@@ -315,11 +363,13 @@
       g.quadraticCurveTo(midX, midY, a.x + (origin.x - a.x) * .18, a.y + (origin.y - a.y) * .18);
       g.stroke();
       g.strokeStyle = U.rgba(laneCol, alpha * .9);
-      g.lineWidth = n.ambush ? 1.5 : 1;
+      g.lineWidth = under ? 1.1 : n.ambush ? 1.5 : 1;
+      if (under) g.setLineDash([3, 5]);
       g.beginPath();
       g.moveTo(origin.x, origin.y);
       g.quadraticCurveTo(midX, midY, a.x, a.y);
       g.stroke();
+      if (under) g.setLineDash([]);
       if (n.ambush) {
         /* Two chevrons pile toward the lane: the second beat of the pair is
            coming, and the ring will not slow down to hide it. */
@@ -347,14 +397,26 @@
      pack it is the goblin that is currently throwing the beat. */
   BattleScene.prototype.telegraphOrigin = function (note, now) {
     if (!this._telOrigin) this._telOrigin = { x: 0, y: 0 };
+    if (!this.enc.lackeys || !this.enc.lackeys.length) {
+      this._telOrigin.x = this.geom.cx;
+      this._telOrigin.y = this.geom.cy;
+      return this._telOrigin;
+    }
+    var actor = this.actorForNote(note);
     if (this.model === 'goblin') {
-      var pose = this.goblinPose(this.actorForNote(note), now);
+      var pose = this.goblinPose(actor, now);
       this._telOrigin.x = pose.x;
       this._telOrigin.y = pose.y - pose.r * .22;
       return this._telOrigin;
     }
-    this._telOrigin.x = this.geom.cx;
-    this._telOrigin.y = this.geom.cy;
+    if (actor && actor.id !== 'boss') {
+      var live = this.actorPositions[actor.id] || this.minionPos(actor);
+      this._telOrigin.x = live.x;
+      this._telOrigin.y = live.y - (live.r || this.geom.bossR * .43) * .2;
+    } else {
+      this._telOrigin.x = this.geom.cx;
+      this._telOrigin.y = this.geom.cy;
+    }
     return this._telOrigin;
   };
 
@@ -427,7 +489,21 @@
       this.drawPack(g, now);
       return;
     }
+    if (this.enc.lackeys && this.enc.lackeys.length) {
+      this.drawFoeFight(g, now);
+      return;
+    }
     var gx = this.geom.cx, gy = this.geom.cy;
+    if (this.model === 'bone') {
+      var boneAlpha = this.won ? U.clamp01(1 - (now - this.victoryAt) / 1.5) : 1;
+      Art.drawBone(g, gx, gy, this.geom.bossR, this.t, {
+        mode: this.phase === 'attack' ? 'attack' : 'defense',
+        hurt: U.clamp(this.hitFlash, 0, 1),
+        alpha: boneAlpha,
+        locked: this.targetId === 'boss' && !this.won
+      });
+      return;
+    }
     var bossShield = this.aliveMinions().length > 0;
     var bossAlpha = 1;
     if (this.won) bossAlpha = U.clamp01(1 - (now - this.victoryAt) / 1.3);
@@ -565,16 +641,198 @@
     }
   };
 
-  BattleScene.prototype.drawAnchors = function (g, now) {
+  /* The later bosses share one staging: a big silhouette at the ritual
+     centre, two small ones in front of it, and a tether for every living
+     guard. Positions are cached for the lock, the slash and the telegraph. */
+  var MINION_ART = {
+    widow: 'widowling', verger: 'bell', mirror: 'reflection', stag: 'thorn',
+    wraith: 'mote', duchess: 'handmaiden', oath: 'oathshade'
+  };
+
+  BattleScene.prototype.drawFoeFight = function (g, now) {
     var gx = this.geom.cx, gy = this.geom.cy;
-    var R = this.geom.R, ar = this.geom.ar;
+    var mode = this.phase === 'attack' ? 'attack' : 'defense';
+    var hurt = U.clamp(this.hitFlash, 0, 1);
+    var alpha = this.won ? U.clamp01(1 - (now - this.victoryAt) / 1.4) : 1;
+    var alive = this.aliveMinions();
+    var style = Art.FOE_STYLES && Art.FOE_STYLES[this.model];
+    var accent = style ? style.glow : '#f3c37f';
+
+    var ap = this.actorPositions.boss || (this.actorPositions.boss = { x: 0, y: 0, r: 0 });
+    ap.x = gx; ap.y = gy; ap.r = this.geom.bossR;
+
+    /* the guard tether: shield made visible */
+    if (alive.length && !this.won) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = U.rgba(accent, .13);
+      g.lineWidth = 1;
+      g.setLineDash([2, 7]);
+      for (var t = 0; t < alive.length; t++) {
+        var mp = this.minionPos(alive[t]);
+        g.beginPath();
+        g.moveTo(mp.x, mp.y - mp.r * .3);
+        g.quadraticCurveTo((mp.x + gx) / 2, (mp.y + gy) / 2 - this.geom.bossR * .3, gx, gy);
+        g.stroke();
+      }
+      g.setLineDash([]);
+      g.restore();
+    }
+
+    if (alpha > .01) {
+      Art.drawFoe(g, gx, gy, this.geom.bossR, this.t, {
+        kind: this.model,
+        mode: mode,
+        hurt: hurt,
+        alpha: alpha,
+        mass: 1 - this.splits * .04,
+        locked: this.targetId === 'boss' && !this.won,
+        seed: 1
+      });
+    }
+
+    var artKind = MINION_ART[this.model] || 'thorn';
+    for (var i = 0; i < alive.length; i++) {
+      var m = alive[i];
+      var pos = this.minionPos(m);
+      var born = U.clamp01((now - m.bornAt) / .45);
+      var bob = Math.sin(this.t * 2.1 + m.slot) * 2;
+      var mp2 = this.actorPositions[m.id] || (this.actorPositions[m.id] = { x: 0, y: 0, r: 0 });
+      mp2.x = pos.x; mp2.y = pos.y + bob; mp2.r = pos.r;
+      Art.drawFoeMinion(g, pos.x, pos.y + bob, pos.r, this.t + m.slot, {
+        kind: artKind,
+        style: this.model,
+        alpha: U.easeOutBack(born) * .95 + .05,
+        seed: 2 + m.slot
+      });
+      var bobY = pos.y + bob - pos.r * 1.5;
+      g.save();
+      g.fillStyle = 'rgba(5,7,12,.5)';
+      U.roundRect(g, pos.x - 28, bobY, 56, 3, 2);
+      g.fill();
+      g.fillStyle = U.rgba(accent, .85);
+      U.roundRect(g, pos.x - 28, bobY, 56 * U.clamp01(m.hp / m.maxHp), 3, 2);
+      g.fill();
+      g.font = '7px "Avenir Next", "Segoe UI", sans-serif';
+      g.textAlign = 'center';
+      g.fillStyle = U.rgba(accent, .58);
+      g.fillText(String(m.label || 'GUARD').toUpperCase(), pos.x, bobY - 6);
+      g.restore();
+    }
+  };
+
+  BattleScene.prototype.ensureGlowCaches = function (g) {
+    if (!this.geom) return;
+    var ar = this.geom.ar;
+    if (!this._laneGlow) {
+      this._laneGlow = {};
+      for (var gi = 0; gi < Chart.LANE_ORDER.length; gi++) {
+        var gid = Chart.LANE_ORDER[gi];
+        var ga = this.geom.anchors[gid];
+        var gg = g.createRadialGradient(ga.x, ga.y, 0, ga.x, ga.y, ar * 3.15);
+        gg.addColorStop(0, U.rgba(Chart.LANES[gid].color, .1));
+        gg.addColorStop(.45, U.rgba(Chart.LANES[gid].color, .045));
+        gg.addColorStop(1, U.rgba(Chart.LANES[gid].color, 0));
+        this._laneGlow[gid] = gg;
+      }
+    }
+    if (!this._emberGlow) {
+      var ec = document.createElement('canvas');
+      ec.width = 32; ec.height = 32;
+      var eg = ec.getContext('2d');
+      var er = eg.createRadialGradient(16, 16, 0, 16, 16, 16);
+      er.addColorStop(0, 'rgba(255,201,133,.55)');
+      er.addColorStop(.5, 'rgba(255,201,133,.14)');
+      er.addColorStop(1, 'rgba(255,201,133,0)');
+      eg.fillStyle = er;
+      eg.fillRect(0, 0, 32, 32);
+      this._emberGlow = ec;
+    }
+    if (!this._victoryGlow) {
+      var vc = document.createElement('canvas');
+      vc.width = 64; vc.height = 64;
+      var vg = vc.getContext('2d');
+      var vr = vg.createRadialGradient(32, 32, 0, 32, 32, 32);
+      vr.addColorStop(0, 'rgba(255,230,181,.9)');
+      vr.addColorStop(.5, 'rgba(255,230,181,.3)');
+      vr.addColorStop(1, 'rgba(255,230,181,0)');
+      vg.fillStyle = vr;
+      vg.fillRect(0, 0, 64, 64);
+      this._victoryGlow = vc;
+    }
+    if (!this._noteGlow) {
+      this._noteGlow = {};
+      for (var si = 0; si < Chart.LANE_ORDER.length; si++) {
+        var sid = Chart.LANE_ORDER[si];
+        var sc = document.createElement('canvas');
+        sc.width = 64; sc.height = 64;
+        var sg = sc.getContext('2d');
+        var sr = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+        sr.addColorStop(0, U.rgba(Chart.LANES[sid].color, .55));
+        sr.addColorStop(.45, U.rgba(Chart.LANES[sid].color, .16));
+        sr.addColorStop(1, U.rgba(Chart.LANES[sid].color, 0));
+        sg.fillStyle = sr;
+        sg.fillRect(0, 0, 64, 64);
+        this._noteGlow[sid] = sc;
+      }
+    }
+    var bone = this.model === 'bone', goblin = this.model === 'goblin';
+    var slime = this.model === 'slime';
+    var foe = !bone && !goblin && !slime;
+    var style = foe && Art.FOE_STYLES ? Art.FOE_STYLES[this.model] : null;
+    var haloKey = (bone ? 'b' : goblin ? 'g' : foe ? 'f' + this.model : 's') + (this.phase === 'attack' ? 'a' : 'd');
+    if (!this._arenaHalo) this._arenaHalo = {};
+    if (!this._arenaHalo[haloKey]) {
+      var halo = g.createRadialGradient(this.geom.cx, this.geom.cy, 0, this.geom.cx, this.geom.cy, this.geom.bossR * 3.4);
+      halo.addColorStop(0, bone
+        ? (this.phase === 'attack' ? 'rgba(168,208,255,.12)' : 'rgba(138,166,220,.09)')
+        : goblin
+          ? (this.phase === 'attack' ? 'rgba(255,153,88,.11)' : 'rgba(214,164,92,.07)')
+          : foe && style
+            ? U.rgba(style.glow, this.phase === 'attack' ? .13 : .08)
+            : (this.phase === 'attack' ? 'rgba(255,153,88,.10)' : 'rgba(176,112,255,.08)'));
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      this._arenaHalo[haloKey] = halo;
+    }
+  };
+
+  BattleScene.prototype.drawAnchors = function (g, now) {
+    if (!this._laneGlow) this.ensureGlowCaches(g);
+    var gx = this.geom.cx, gy = this.geom.cy;
+    var ar = this.geom.ar;
     var wonFade = this.won ? U.clamp01(1 - (now - this.victoryAt) / .6) : 1;
+    var anchorBeat = this.timeline ? (now - this.startAt) / this.spb : -1;
     for (var li = 0; li < Chart.LANE_ORDER.length; li++) {
       var laneId = Chart.LANE_ORDER[li];
       var lane = Chart.LANES[laneId];
       var a = this.geom.anchors[laneId];
       var flash = this.laneFlash[laneId];
       var col = lane.color;
+
+      /* The lane is a countdown, not only a target. It fills while the
+         nearest note approaches and goes white-hot inside the hit window,
+         so "when do I press?" is answered by the circle itself. */
+      var laneUntil = 99, laneAmbush = false, laneNote = null;
+      for (var ai = 0; ai < this.active.length; ai++) {
+        var cand = this.active[ai];
+        if (cand.judged || cand.lane !== laneId) continue;
+        var until = cand.time - now;
+        if (until < laneUntil) {
+          laneUntil = until;
+          laneAmbush = !!cand.ambush;
+          laneNote = cand;
+        }
+      }
+      var charge = laneUntil <= 0 ? .55 : U.clamp01(1 - laneUntil / .62);
+      /* The gate is the visible promise of judgment. It reads the same
+         noteWindows() object as `handleLane`, so it stays lit through the
+         whole late window instead of turning off at a fixed ±180 ms. */
+      var laneWin = Chart.noteWindows(laneNote, this.windowScale);
+      var niceWin = laneWin.nice / 1000;
+      var perfectWin = laneWin.perfect / 1000;
+      var inWindow = laneUntil > -niceWin && laneUntil < niceWin;
+      var inPerfect = laneUntil > -perfectWin && laneUntil < perfectWin;
+
       g.save();
       g.globalAlpha = wonFade;
 
@@ -586,20 +844,50 @@
       g.lineTo(gx + (a.x - gx) * .15, gy + (a.y - gy) * .15);
       g.stroke();
 
-      /* soft bed of light */
+      /* Soft bed of light, cached per lane and view: its centre never moves,
+         so one gradient per lane replaces four allocations every frame. */
       g.save();
       g.globalCompositeOperation = 'lighter';
-      U.softCircle(g, a.x, a.y, ar * (2.6 + flash * .5), col, .035 + flash * .07);
+      g.globalAlpha = .55 + flash * .55 + charge * .55;
+      g.fillStyle = this._laneGlow[laneId];
+      g.beginPath(); g.arc(a.x, a.y, ar * 3.15, 0, TAU); g.fill();
       g.restore();
 
+      /* the beat breathes through every lane */
+      if (anchorBeat >= 0) {
+        var abf = anchorBeat - Math.floor(anchorBeat);
+        g.strokeStyle = U.rgba(col, (1 - abf) * (1 - abf) * .13);
+        g.lineWidth = 1 + (1 - abf);
+        g.beginPath(); g.arc(a.x, a.y, ar * (1 + abf * .5), 0, TAU); g.stroke();
+      }
+
+      /* the incoming note fills the circle */
+      if (charge > .01) {
+        g.fillStyle = U.rgba(col, .025 + charge * .11 + (inWindow ? .055 : 0));
+        g.beginPath(); g.arc(a.x, a.y, ar * 1.01, 0, TAU); g.fill();
+      }
+
       /* target circle */
-      g.strokeStyle = U.rgba(col, .22 + flash * .5);
-      g.lineWidth = 1.3 + flash * 1.4;
+      g.strokeStyle = U.rgba(col, .26 + flash * .5 + charge * .38);
+      g.lineWidth = 1.5 + flash * 1.4 + charge * 2.2;
       g.beginPath(); g.arc(a.x, a.y, ar, 0, TAU); g.stroke();
+
+      /* hit window: a bright, breathing gate just outside the target */
+      if (inWindow) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        var gate = .5 + .32 * (Math.sin(now * 34) * .5 + .5);
+        g.strokeStyle = U.rgba(laneAmbush ? '#ffd2c2' : col, inPerfect ? gate + .3 : gate);
+        g.lineWidth = inPerfect ? 3.2 : 2;
+        g.beginPath(); g.arc(a.x, a.y, ar * 1.085, 0, TAU); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,' + (inPerfect ? .5 : .26) + ')';
+        g.lineWidth = 1;
+        g.beginPath(); g.arc(a.x, a.y, ar * 1.16, 0, TAU); g.stroke();
+        g.restore();
+      }
 
       /* notched second ring */
       g.save();
-      g.rotate(0);
       g.strokeStyle = U.rgba(col, .1 + flash * .22);
       g.lineWidth = .8;
       g.setLineDash([2, 6]);
@@ -637,13 +925,17 @@
 
   BattleScene.prototype.drawNotes = function (g, now) {
     if (!this.timeline) return;
+    if (!this._noteGlow) this.ensureGlowCaches(g);
     var ar = this.geom.ar;
-    var gx = this.geom.cx, gy = this.geom.cy;
     for (var i = 0; i < this.active.length; i++) {
       var n = this.active[i];
       if (n.judged) continue;
       var p = (now - (n.time - n.approach)) / n.approach;
-      if (p < -.02 || p > 1.12) continue;
+      var late = now - n.time;
+      var niceWin = Chart.noteWindows(n, this.windowScale).nice / 1000;
+      /* Keep drawing through the whole late window (plus a short fade), not
+         only to p=1.12. A press can still be judged Nice until `niceWin`. */
+      if (p < -.02 || late > niceWin + .06) continue;
       var pp = U.clamp(p, 0, 1);
       var lane = Chart.LANES[n.lane];
       var a = this.geom.anchors[n.lane];
@@ -654,33 +946,36 @@
       var sy = a.y + outwardY * dist;
       var ringR = ar * (1 + 1.05 * (1 - pp));
       var alpha = p < .1 ? .2 + p * 5 : .95;
+      /* Hold full opacity through the late window, then fade over 60 ms. */
+      if (late > niceWin) alpha *= U.clamp01(1 - (late - niceWin) / .06);
       var near = U.clamp01((p - .82) / .18);
-      var edge = n.ambush ? '#ff8a6a' : lane.color;
+      var under = this.isUnderlingNote(n);
+      var edge = under ? '#9fe8ff' : n.splinter ? '#8ff3d5' : n.ambush ? '#ff8a6a' : lane.color;
 
-      /* trail into the target */
-      var trail = g.createLinearGradient(sx, sy, a.x, a.y);
-      trail.addColorStop(0, U.rgba(edge, 0));
-      trail.addColorStop(1, U.rgba(edge, .18 + near * .25));
-      g.strokeStyle = trail;
-      g.lineWidth = 1 + near * 1.6 + (n.ambush ? .5 : 0);
+      /* trail into the target — a solid stroke, not a fresh gradient per note */
+      g.save();
+      g.globalAlpha = .28 + near * .32;
+      g.strokeStyle = edge;
+      g.lineWidth = 1.4 + near * 2 + (n.ambush ? .8 : 0);
       g.beginPath();
       g.moveTo(sx, sy);
       g.lineTo(a.x, a.y);
       g.stroke();
+      g.restore();
 
-      /* approach ring */
+      /* approach ring — the hand that closes on the beat */
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.strokeStyle = U.rgba(edge, .18 + .32 * (1 - Math.abs(pp - .5) * 1.2) + near * .2);
-      g.lineWidth = n.ambush ? 2 : 1.4;
+      g.strokeStyle = U.rgba(edge, .34 + .3 * (1 - Math.abs(pp - .5) * 1.2) + near * .26);
+      g.lineWidth = n.ambush ? 2.8 : 2.2;
       g.beginPath();
       g.arc(a.x, a.y, ringR, 0, TAU);
       g.stroke();
       g.restore();
 
       /* a second fine ring close to the target circle */
-      g.strokeStyle = U.rgba(edge, .12 + near * .25);
-      g.lineWidth = .7;
+      g.strokeStyle = U.rgba(edge, .2 + near * .34);
+      g.lineWidth = .9;
       g.beginPath();
       g.arc(a.x, a.y, ringR * 1.055, 0, TAU);
       g.stroke();
@@ -699,73 +994,119 @@
         g.restore();
       }
 
-      /* the beat sigil */
+      /* The beat is a circle, not a blade. It does not spin and it has no
+         arrow: the edge that meets the target ring is the edge the player
+         judges, which is what makes the timing readable at a glance. The
+         old stretched-sigil bug came from scaling this pixel path; every
+         radius below is already in pixels. */
       g.save();
       g.globalAlpha = alpha;
-      /* Per-lane gradients are cached: building one per note per frame is a
-         steady allocation cost on low-end GPUs. */
-      if (!this._noteGrad) this._noteGrad = {};
-      var grad = this._noteGrad[n.lane];
-      if (!grad) {
-        grad = g.createLinearGradient(0, -1, 0, 1);
-        grad.addColorStop(0, U.rgba(lane.color, .94));
-        grad.addColorStop(.5, U.rgba(lane.deep, .9));
-        grad.addColorStop(1, U.rgba(lane.deep, .65));
-        this._noteGrad[n.lane] = grad;
-      }
-      var size = ar * (.5 + (n.accent ? .11 : 0) + near * .08);
+      var size = ar * (.56 + (n.accent ? .1 : 0) + near * .08) * (n.forgive || 1);
       g.translate(sx, sy);
-      g.rotate((n.accent ? now * .7 : 0) + Math.atan2(outwardY, outwardX) + PI / 2);
-      g.scale(1, size);
       g.save();
       g.globalCompositeOperation = 'lighter';
-      U.softCircle(g, 0, 0, size * 2.4, lane.color, .12 + near * .08);
+      g.globalAlpha = .55 + near * .35;
+      g.drawImage(this._noteGlow[n.lane], -size * 3.1, -size * 3.1, size * 6.2, size * 6.2);
       g.restore();
-      g.fillStyle = grad;
+      g.fillStyle = 'rgba(255,248,232,.97)';
       g.beginPath();
-      /* diamond body */
-      g.moveTo(0, -size);
-      g.quadraticCurveTo(size * .86, -size * .2, size * .62, size * .5);
-      g.quadraticCurveTo(0, size * .78, -size * .62, size * .5);
-      g.quadraticCurveTo(-size * .86, -size * .2, 0, -size);
-      g.closePath();
+      g.arc(0, 0, size, 0, TAU);
       g.fill();
-      g.strokeStyle = U.rgba(edge, .75);
-      g.lineWidth = n.ambush ? 1.8 : 1.2;
+      /* the dark rim is what makes a white note legible on a bright ring */
+      g.strokeStyle = 'rgba(6,8,14,.9)';
+      g.lineWidth = n.ambush ? 2.6 : 1.9;
       g.stroke();
-      /* inner sheen */
-      g.fillStyle = 'rgba(255,255,255,.12)';
+      g.strokeStyle = U.rgba(edge, .95);
+      g.lineWidth = n.ambush ? 1.6 : 1.1;
+      g.stroke();
+      /* A small off-centre core and highlight keep the circle from reading
+         as a flat dot, without turning it into a direction glyph. */
+      g.fillStyle = U.rgba(under ? '#9fe8ff' : lane.color, under ? .72 : .5);
       g.beginPath();
-      g.ellipse(-size * .18, -size * .3, size * .34, size * .18, -.7, 0, TAU);
+      g.arc(-size * .1, -size * .12, size * .34, 0, TAU);
       g.fill();
-      /* undo the vertical scale before the glyph and halo are drawn */
-      g.scale(1, 1 / size);
-      /* arrow glyph */
-      g.fillStyle = 'rgba(255,250,238,.92)';
-      g.font = '600 ' + Math.round(size * .74) + 'px "Avenir Next", "Segoe UI", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(lane.glyph, 0, 1);
-      /* accent halo */
+      g.fillStyle = 'rgba(255,255,255,.72)';
+      g.beginPath();
+      g.arc(-size * .24, -size * .3, size * .15, 0, TAU);
+      g.fill();
+      /* An underling throw is a cold hollow diamond. The big enemy's beat is
+         the warm white circle; the shape says which hand is attacking before
+         the note even reaches the ring. */
+      if (under) {
+        g.save();
+        g.rotate(PI / 4);
+        g.strokeStyle = 'rgba(159,232,255,.92)';
+        g.lineWidth = 1.7;
+        g.strokeRect(-size * 1.24, -size * 1.24, size * 2.48, size * 2.48);
+        g.strokeStyle = 'rgba(159,232,255,.28)';
+        g.lineWidth = 1;
+        g.strokeRect(-size * 1.55, -size * 1.55, size * 3.1, size * 3.1);
+        g.restore();
+      }
+      /* Two beats on the same instant are one gesture: a small double-pip
+         tells the player to press both lanes together. */
+      if (n.chord) {
+        g.fillStyle = 'rgba(255,255,255,.82)';
+        g.beginPath(); g.arc(-size * .72, -size * 1.7, size * .16, 0, TAU); g.fill();
+        g.beginPath(); g.arc(-size * .4, -size * 1.7, size * .16, 0, TAU); g.fill();
+      }
+      /* accent and ambush are still rings, never spinning stars */
       if (n.accent) {
         g.strokeStyle = U.rgba(lane.color, .5);
-        g.lineWidth = 1;
-        U.drawStar(g, 0, 0, 6, size * 1.55, size * 1.12, now * .4);
-        g.stroke();
+        g.lineWidth = 1.2;
+        g.beginPath(); g.arc(0, 0, size * 1.32, 0, TAU); g.stroke();
       }
       if (n.ambush) {
         g.strokeStyle = U.rgba('#ff9a7a', .6);
         g.lineWidth = 1.1;
-        U.drawStar(g, 0, 0, 8, size * 1.78, size * 1.4, -now * .55);
-        g.stroke();
+        g.beginPath(); g.arc(0, 0, size * 1.55, 0, TAU); g.stroke();
+      }
+      /* a bright arrival collar, so the circle reads over a busy arena */
+      if (near > .01) {
+        g.strokeStyle = U.rgba('#fff4e2', .2 + near * .5);
+        g.lineWidth = 1.2 + near * 1.2;
+        g.beginPath(); g.arc(0, 0, size * (1.5 + near * .22), 0, TAU); g.stroke();
       }
       g.restore();
+
+      /* The chord link: one dashed thread between the two sigils, drawn only
+         by the earlier lane so a pair never doubles its own opacity. */
+      if (n.chord) {
+        var mate = null;
+        for (var mi = 0; mi < this.active.length; mi++) {
+          var cand = this.active[mi];
+          if (cand !== n && cand.noteId === n.chordMate) { mate = cand; break; }
+        }
+        if (mate && !mate.judged && Chart.LANE_ORDER.indexOf(n.lane) < Chart.LANE_ORDER.indexOf(mate.lane)) {
+          var mp = (now - (mate.time - mate.approach)) / mate.approach;
+          if (mp >= -.02 && now - mate.time <= Chart.noteWindows(mate, this.windowScale).nice / 1000 + .06) {
+            var mpp = U.clamp(mp, 0, 1);
+            var ma = this.geom.anchors[mate.lane];
+            var ml = Chart.LANES[mate.lane];
+            var mdist = ar * 2.25 * (1 - mpp);
+            var msx = ma.x + Math.cos(ml.angle) * mdist;
+            var msy = ma.y + Math.sin(ml.angle) * mdist;
+            g.save();
+            g.strokeStyle = 'rgba(255,244,226,.28)';
+            g.lineWidth = 1;
+            g.setLineDash([3, 5]);
+            g.beginPath();
+            g.moveTo(sx, sy);
+            g.quadraticCurveTo(this.geom.cx, this.geom.cy - ar * .5, msx, msy);
+            g.stroke();
+            g.setLineDash([]);
+            g.restore();
+          }
+        }
+      }
 
       /* hit point spark at the exact moment */
       if (p > .94 && p < 1.04) {
         g.save();
         g.globalCompositeOperation = 'lighter';
-        U.softCircle(g, a.x, a.y, ar * (n.ambush ? 1.8 : 1.5), edge, n.ambush ? .2 : .14);
+        g.globalAlpha = n.ambush ? .2 : .14;
+        g.fillStyle = edge;
+        g.beginPath(); g.arc(a.x, a.y, ar * (n.ambush ? 1.8 : 1.5), 0, TAU); g.fill();
         g.restore();
       }
     }
@@ -831,7 +1172,7 @@
       var my = (gy + a.y) / 2;
       g.save();
       g.globalAlpha = (1 - wt) * .65;
-      g.strokeStyle = '#57b38d';
+      g.strokeStyle = this.enc.whipColor || '#57b38d';
       g.lineWidth = 10 * (1 - wt * .6);
       g.lineCap = 'round';
       g.beginPath();
@@ -969,23 +1310,20 @@
       /* darken as it becomes a memory, with a soft rim fade */
       g.fillStyle = 'rgba(6,9,17,' + (p * .36) + ')';
       g.fillRect(cx - bubbleR, cy - bubbleR, bubbleR * 2, bubbleR * 2);
-      var shade = g.createRadialGradient(cx, cy, bubbleR * .45, cx, cy, bubbleR);
-      shade.addColorStop(0, 'rgba(6,9,17,0)');
-      shade.addColorStop(.72, 'rgba(6,9,17,.16)');
-      shade.addColorStop(1, 'rgba(6,9,17,.62)');
-      g.fillStyle = shade;
-      g.fillRect(cx - bubbleR, cy - bubbleR, bubbleR * 2, bubbleR * 2);
+      /* darken the edge without a per-frame gradient; the snapshot already
+         carries the inner darkness */
+      g.strokeStyle = 'rgba(6,9,17,' + (p * .5) + ')';
+      g.lineWidth = Math.max(2, bubbleR * .14);
+      g.beginPath(); g.arc(cx, cy, bubbleR * .93, 0, TAU); g.stroke();
     } else {
       g.fillStyle = 'rgba(8,14,24,.8)';
       g.beginPath(); g.arc(cx, cy, bubbleR, 0, TAU); g.fill();
-      U.softCircle(g, cx, cy, bubbleR, '#8d79c8', .16);
     }
     g.restore();
 
     /* bubble rim and thread */
     g.save();
     g.globalCompositeOperation = 'lighter';
-    U.softCircle(g, cx, cy, bubbleR * 1.6, '#8b9ec7', .05);
     g.strokeStyle = 'rgba(208,198,238,' + (.15 + p * .25) + ')';
     g.lineWidth = 1.2;
     g.beginPath(); g.arc(cx, cy, bubbleR, 0, TAU); g.stroke();

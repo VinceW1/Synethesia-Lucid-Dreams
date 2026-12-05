@@ -34,7 +34,7 @@
         <span class="mp-orb" aria-hidden="true"><i></i></span>
         <span class="mp-copy">
           <span class="mp-kicker">Sleep deeper</span>
-          <span class="mp-label">Lucid Synthesize</span>
+          <span class="mp-label">Synthesize Lucid Energy</span>
         </span>
         <span class="mp-arrow" aria-hidden="true">→</span>
       </button>
@@ -107,7 +107,7 @@
           <span id="dm-stage" class="dm-stage">The Moat</span>
         </header>
         <div class="dm-body">
-          <svg class="dm-canvas" id="dm-canvas" viewBox="0 0 260 300" role="img" aria-label="Map of the first lucid region">
+          <svg class="dm-canvas" id="dm-canvas" viewBox="0 0 260 300" role="img" aria-label="Map of the first lucid region, ten ranks of the Dark Knight road">
             <path class="dm-river" d="M14 214 C60 198 74 240 116 236 S196 276 250 262" />
             <path class="dm-river dm-river-2" d="M18 246 C64 232 88 268 128 266 S206 300 254 290" />
             <path class="dm-road" d="M40 88 L96 118 L132 96 L186 128 L224 108" />
@@ -115,12 +115,12 @@
             <path class="dm-bridge" d="M96 200 L124 200" />
             <path class="dm-wall" d="M28 60 L28 250" />
             <circle class="dm-moat" cx="138" cy="98" r="40" />
-            <g class="dm-node is-playable is-current" data-node="darkknight" tabindex="0" role="button" aria-label="Dark Knight Fantasy — Enemies I to III">
+            <g class="dm-node is-playable is-current" data-node="darkknight" tabindex="0" role="button" aria-label="Dark Knight Fantasy — Enemies I to X">
               <circle class="dm-halo" cx="138" cy="98" r="26" />
               <circle class="dm-ring" cx="138" cy="98" r="17" />
               <circle class="dm-core" cx="138" cy="98" r="8" />
               <text x="138" y="54">Dark Knight Fantasy</text>
-              <text class="dm-sub" x="138" y="66">Enemies I–III</text>
+              <text class="dm-sub" x="138" y="66">Enemies I–X</text>
             </g>
             <g class="dm-node dm-foe is-playable" data-enemy="goblins" tabindex="0" role="button" aria-label="Skarn's Pack — F rank, the goblin toll">
               <circle class="dm-halo" cx="186" cy="128" r="14" />
@@ -129,9 +129,61 @@
               <text x="186" y="148">Goblin toll</text>
               <text class="dm-sub" x="186" y="158">F rank</text>
             </g>
-            <g class="dm-node dm-foe is-dormant" data-enemy="skeleton" tabindex="0" role="button" aria-label="The Bone Choir — F plus, still fog">
-              <circle class="dm-ring" cx="224" cy="108" r="7" />
-              <text x="224" y="88">The fog</text>
+                        <g class="dm-node dm-foe is-playable" data-enemy="skeleton" tabindex="0" role="button" aria-label="The Bone Choir — F plus, the hollow nave">
+              <circle class="dm-halo" cx="224" cy="108" r="13" />
+              <circle class="dm-ring" cx="224" cy="108" r="8" />
+              <circle class="dm-core" cx="224" cy="108" r="3" />
+              <text x="224" y="88">Bone Choir</text>
+              <text class="dm-sub" x="224" y="144">F+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="widow" tabindex="0" role="button" aria-label="The Bell Widow — E minus rank, the rope bridge">
+              <circle class="dm-halo" cx="92" cy="118" r="10" />
+              <circle class="dm-ring" cx="92" cy="118" r="6.5" />
+              <circle class="dm-core" cx="92" cy="118" r="2.6" />
+              <text x="92" y="136">Bell Widow</text>
+              <text class="dm-sub" x="92" y="144">E− rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="verger" tabindex="0" role="button" aria-label="The Iron Verger — E rank, the bell tower">
+              <circle class="dm-halo" cx="108" cy="176" r="10" />
+              <circle class="dm-ring" cx="108" cy="176" r="6.5" />
+              <circle class="dm-core" cx="108" cy="176" r="2.6" />
+              <text x="108" y="194">Iron Verger</text>
+              <text class="dm-sub" x="108" y="202">E rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="mirror" tabindex="0" role="button" aria-label="The Mirror Knight — E plus rank, the glass hall">
+              <circle class="dm-halo" cx="154" cy="146" r="10" />
+              <circle class="dm-ring" cx="154" cy="146" r="6.5" />
+              <circle class="dm-core" cx="154" cy="146" r="2.6" />
+              <text x="150" y="164">Mirror Knight</text>
+              <text class="dm-sub" x="150" y="172">E+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="stag" tabindex="0" role="button" aria-label="The Briar Stag — D minus rank, the thistle wood">
+              <circle class="dm-halo" cx="170" cy="196" r="10" />
+              <circle class="dm-ring" cx="170" cy="196" r="6.5" />
+              <circle class="dm-core" cx="170" cy="196" r="2.6" />
+              <text x="170" y="214">Briar Stag</text>
+              <text class="dm-sub" x="170" y="222">D− rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="wraith" tabindex="0" role="button" aria-label="The Lantern Wraith — D rank, the drowned fen">
+              <circle class="dm-halo" cx="198" cy="168" r="10" />
+              <circle class="dm-ring" cx="198" cy="168" r="6.5" />
+              <circle class="dm-core" cx="198" cy="168" r="2.6" />
+              <text x="216" y="178">Lantern Wraith</text>
+              <text class="dm-sub" x="216" y="186">D rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="duchess" tabindex="0" role="button" aria-label="The Drowned Duchess — D plus rank, the flooded court">
+              <circle class="dm-halo" cx="226" cy="232" r="10" />
+              <circle class="dm-ring" cx="226" cy="232" r="6.5" />
+              <circle class="dm-core" cx="226" cy="232" r="2.6" />
+              <text x="218" y="250">Drowned Duchess</text>
+              <text class="dm-sub" x="218" y="258">D+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="oath" tabindex="0" role="button" aria-label="The Last Oath — C minus rank, the oathgate">
+              <circle class="dm-halo" cx="244" cy="268" r="10" />
+              <circle class="dm-ring" cx="244" cy="268" r="6.5" />
+              <circle class="dm-core" cx="244" cy="268" r="2.6" />
+              <text x="238" y="286">Last Oath</text>
+              <text class="dm-sub" x="238" y="294">C− rank</text>
             </g>
             <g class="dm-node is-dormant" data-node="carousel" tabindex="0" role="button" aria-label="Candy Carousel — dormant">
               <circle class="dm-ring" cx="54" cy="140" r="11" />
@@ -156,7 +208,7 @@
             <li class="is-current"><i></i>Selected</li>
           </ol>
         </div>
-        <p class="dm-note">The moat gate is open. The rest of the lucid map is still asleep.</p>
+        <p class="dm-note">Ten ranks of the Dark Knight road are open. Nine more dreams are still asleep.</p>
       </aside>
     </div>
 
@@ -196,7 +248,7 @@
         </div>
         <div class="meter boss-meter"><i id="boss-fill"></i><span class="notch at50"></span><span class="notch at25"></span></div>
         <div class="boss-foot">
-          <span id="boss-hp">1400 / 1400</span>
+          <span id="boss-hp">900 / 900</span>
           <span id="boss-shield" class="boss-shield hidden">Shielded · −20%</span>
           <span class="boss-splits-label" id="boss-splits-label">splits at 50% &amp; 25%</span>
         </div>
@@ -229,7 +281,7 @@
       <div class="lock-panel" id="lock-panel">
         <span class="lock-kicker">Target lock</span>
         <div class="lock-line"><i id="lock-reticle" aria-hidden="true"></i><b id="lock-name">Sir Gloop</b></div>
-        <span class="lock-hint">Tap <kbd>F</kbd> to cycle · hold to return</span>
+        <span class="lock-hint">Tap <kbd>LOCK</kbd> or <kbd>F</kbd> to cycle · hold to return</span>
       </div>
 
       <div class="key-row" aria-hidden="true">
@@ -359,7 +411,11 @@
         <div class="slider-wrap offset"><input id="offset-range" type="range" min="-150" max="150" step="5" value="0"><output id="out-offset">0 ms</output></div>
       </div>
       <div class="setting">
-        <div class="setting-copy"><span>Controls</span><span>Switch between touch, WASD, IJKL and arrows at any time</span></div>
+        <div class="setting-copy"><span>Beat guide</span><span>A soft tick and a pulse on every beat</span></div>
+        <button id="toggle-beat" class="toggle" aria-label="Toggle beat guide" aria-pressed="true"><i></i></button>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Controls</span><span>Touch keeps WASD + F live; keys-only layouts skip swipes</span></div>
         <div class="seg" id="input-modes" role="radiogroup" aria-label="Input mode">
           <button data-input="touch" role="radio" aria-checked="false">Touch</button>
           <button data-input="wasd" role="radio" aria-checked="false">WASD+F</button>
@@ -408,10 +464,11 @@
         <article class="tutorial-block">
           <span class="tut-num">01</span>
           <h3>Read the ring</h3>
-          <p>Beats arrive from four sides. Each one carries a shrinking approach ring. Strike the matching key when the ring meets the sigil's circle — early and late both count.</p>
+          <p>Beats arrive from four sides. The big enemy throws a warm white circle; an underling throws a cold blue hollow diamond on a dashed thread. Each carries a shrinking approach ring, and the lane circle lights up when it is time. Strike when the ring meets the beat's circle — early and late both count. Easier ranks open a wider circle: F− gives ±75 ms for a Perfect, and every rank up tightens it. A soft tick marks every beat.</p>
+          <p><b>Two lanes, maximum.</b> A chord is always a pair — two lanes, two fingers, one instant. A linked pair, a double pip and a <b>TOGETHER ×2</b> callout mean press both. The game never asks for three.</p>
           <div class="ring-demo" id="tutorial-ring" aria-hidden="true"><i></i><b>W</b><span>A</span><span>S</span><span>D</span></div>
           <div class="legend">
-            <span><b>±55 ms</b> Perfect</span><span><b>±110 ms</b> Good</span><span><b>±165 ms</b> Nice</span>
+            <span><b>F− ±75 ms</b> Perfect</span><span><b>±150</b> Good</span><span><b>±225</b> Nice</span>
           </div>
         </article>
         <article class="tutorial-block">
@@ -423,7 +480,7 @@
         <article class="tutorial-block">
           <span class="tut-num">03</span>
           <h3>Lock what holds the core</h3>
-          <p>At 50% and 25% Sir Gloop splits. Splinters shield the core until they die. In the goblin toll, Skarn's two lackeys guard him; fell both to expose the chief. <span id="tutorial-lock-copy">Tap <kbd>F</kbd> to cycle your lock; hold <kbd>F</kbd> to snap back.</span> Lackey kills restore energy and raise loot.</p>
+          <p>Guards shield their keeper until they die, so the blade turns to the lowest-HP guard first. Sir Gloop splits at 50% and 25%; Skarn's pack holds the bridge; the Bell Widow's brood, the Verger's bellows, the Mirror Knight's reflections, the Stag's thornlings, the Wraith's motes, the Duchess's handmaidens and the Oathbound all guard their own core. <span id="tutorial-lock-copy">Tap <kbd>F</kbd> to cycle your lock; hold <kbd>F</kbd> to snap back.</span> Guard kills restore energy and raise loot.</p>
           <div class="keys-demo" id="tutorial-keys"><span>W</span><span>A</span><span>S</span><span>D</span><span class="f">F</span></div>
         </article>
         <article class="tutorial-block">
@@ -448,7 +505,7 @@
         <div><dt>Animation &amp; art</dt><dd>Drawn in code, frame by frame</dd></div>
         <div><dt>Music</dt><dd>Procedural dark-fantasy in D minor</dd></div>
         <div><dt>Dream 01</dt><dd>Dark Knight Fantasy · RPG</dd></div>
-        <div><dt>Enemy 01</dt><dd>Sir Gloop, the Moat Knight</dd></div>
+        <div><dt>Enemies 01–10</dt><dd>Ten ranks of the Dark Knight road · F− to C−</dd></div>
         <div><dt>Testers</dt><dd>Anyone still asleep</dd></div>
       </dl>
       <div class="panel-actions"><button id="btn-credits-ok" class="cta">Wake gently</button></div>

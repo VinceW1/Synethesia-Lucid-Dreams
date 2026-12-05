@@ -207,6 +207,10 @@ kbd{
 .mp-label{font-family:var(--font-display);font-size:clamp(21px,2.2vw,27px);letter-spacing:.045em;color:#f6efe2}
 .mp-arrow{font-family:var(--font-display);font-size:23px;color:rgba(243,195,127,.6);transition:.3s}
 .menu-primary:hover .mp-arrow{transform:translateX(4px);color:var(--gold)}
+@media (min-width:700px){
+  .menu-actions{width:min(450px,86vw)}
+  .mp-label{white-space:nowrap;font-size:clamp(21px,1.9vw,25px)}
+}
 .menu-secondary{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:15px;padding-left:2px}
 .menu-link{
   display:inline-flex;align-items:center;gap:7px;padding:7px 0;color:rgba(222,216,204,.55);
@@ -422,6 +426,7 @@ body.is-touch .select-hint .hint-touch{display:inline}
 .boss-shield{color:#cbb8ff;letter-spacing:.16em;text-transform:uppercase}
 .boss-splits-label{font-size:7px;color:rgba(216,210,196,.26);letter-spacing:.1em;white-space:nowrap}
 .minion-rail{display:flex;gap:6px;margin-top:7px;min-height:0}
+.minion-rail[hidden]{display:none}
 .minion-chip{
   flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:3px 6px;
   border:1px solid rgba(180,147,255,.13);background:rgba(180,147,255,.045);
@@ -520,13 +525,19 @@ body.is-touch .select-hint .hint-touch{display:inline}
 .key-copy{display:flex;flex-direction:column;gap:1px}
 .key-copy b{font-size:8px;font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:rgba(220,214,202,.6)}
 .key-copy span{font-size:7.5px;letter-spacing:.08em;color:var(--muted-2)}
-.touch-lock{display:none;justify-self:end}
+.touch-lock{display:flex;justify-self:end;align-self:end;margin-bottom:52px;pointer-events:auto}
 .touch-lock-btn{
   width:80px;height:80px;border-radius:50%;border:1px solid rgba(243,195,127,.35);
   background:radial-gradient(circle at 40% 32%,rgba(243,195,127,.14),rgba(10,12,20,.7) 65%);
   backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   color:var(--gold-bright);font-size:9px;letter-spacing:.22em;
 }
+/* On a pointer device the same control is a compact pill above Pause. */
+body:not(.is-touch) .touch-lock-btn{
+  width:auto;height:30px;padding:0 13px;border-radius:999px;flex-direction:row;gap:7px;
+  font-size:7.5px;letter-spacing:.18em;background:rgba(9,12,20,.62);backdrop-filter:blur(8px);
+}
+body:not(.is-touch) .touch-lock-btn small{display:none}
 .touch-lock-btn small{font-size:6.5px;letter-spacing:.08em;color:var(--muted-2);text-transform:uppercase}
 .touch-lock-btn.is-held{border-color:var(--gold);box-shadow:0 0 30px rgba(243,195,127,.16);transform:scale(.95)}
 .pause-btn{position:absolute;right:var(--pad-x);bottom:clamp(16px,2.6vh,26px);z-index:9;width:38px;height:38px;color:rgba(243,238,228,.8);border-color:rgba(220,210,188,.26);background:rgba(9,12,20,.62)}
@@ -545,7 +556,7 @@ body.is-touch .pause-btn{bottom:clamp(100px,15vh,120px)}
 }
 @keyframes potionRise{0%{opacity:0;transform:translateY(14px)}14%{opacity:1;transform:translateY(0)}70%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
 body.is-touch .key-row,body.is-touch .swipe-hint{display:none}
-body.is-touch .touch-lock{display:block}
+body.is-touch .touch-lock{display:flex;margin-bottom:0}
 body.is-touch .lock-hint{display:none}
 body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 
@@ -927,8 +938,10 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 .dc-route{margin:2px 0 15px;padding-top:13px;border-top:1px solid var(--line-soft)}
 .dc-route-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:7.5px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--muted-2)}
 .dc-route-head b{font-family:var(--font-display);font-weight:400;font-size:10.5px;letter-spacing:.04em;color:rgba(243,195,127,.85);text-transform:none;white-space:nowrap}
-.route-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
-.route-chip{display:flex;align-items:center;gap:6px;min-width:0;padding:7px;border:1px solid var(--line-soft);border-radius:2px;background:rgba(8,10,17,.5);text-align:left;transition:border-color .2s,background .2s,transform .2s}
+.route-chips{display:flex;gap:5px;margin-top:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:rgba(243,195,127,.25) transparent}
+.route-chips::-webkit-scrollbar{height:4px}
+.route-chips::-webkit-scrollbar-thumb{background:rgba(243,195,127,.25);border-radius:2px}
+.route-chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:96px;max-width:132px;padding:7px;border:1px solid var(--line-soft);border-radius:2px;background:rgba(8,10,17,.5);text-align:left;transition:border-color .2s,background .2s,transform .2s}
 .route-chip:hover{border-color:rgba(243,195,127,.3);background:rgba(243,195,127,.05);transform:translateY(-1px)}
 .route-chip.is-current{border-color:rgba(243,195,127,.52);background:rgba(243,195,127,.09);box-shadow:inset 0 0 18px rgba(243,195,127,.045)}
 .route-chip.is-locked{opacity:.5;cursor:not-allowed}
@@ -948,6 +961,12 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 .rank-f{color:#93e0c4}
 .rank-fplus{color:#f3c37f}
 .rank-eminus,.rank-e,.rank-eplus{color:#b493ff}
+.rank-dminus,.rank-d,.rank-dplus{color:#8fd8ff}
+.rank-cminus,.rank-c,.rank-cplus{color:#ffd08a}
+.minion-chip.is-brood{border-color:rgba(159,232,255,.16);background:rgba(159,232,255,.04);color:rgba(214,242,255,.68)}
+.minion-chip.is-brood .mc-dot{background:#9fe8ff;box-shadow:0 0 8px rgba(159,232,255,.65)}
+.minion-chip.is-brood .mc-bar i{background:rgba(159,232,255,.8)}
+.minion-chip.is-brood:hover,.minion-chip.is-brood.is-target{background:rgba(159,232,255,.12);border-color:rgba(159,232,255,.4);color:#eaffff}
 .dm-foe .dm-ring{stroke:rgba(243,195,127,.55);stroke-dasharray:none;fill:rgba(9,12,20,.8)}
 .dm-foe .dm-core{fill:rgba(243,195,127,.8)}
 .dm-foe text{font-size:6.8px;letter-spacing:.1em}

@@ -27,9 +27,9 @@
     {
       id: 'darkknight', name: 'Dark Knight Fantasy', epithet: 'Where the last oath is kept',
       genre: 'Dark fantasy RPG', bpm: 112, difficulty: 4, calm: 1, pal: 'darkknight',
-      desc: 'Moonlit ruins, an obsidian bridge, and a slime knight who ate the last of the moat. Block its four-sided assault, then answer with the rhythm of your blade.',
-      locked: false, note: 'Playable now · Enemy I of the Dream Roster',
-      boss: 'Sir Gloop, the Moat Knight'
+      desc: 'Moonlit ruins, an obsidian bridge, and ten enemies between you and the oathgate. Every one owns a rhythm: mirrored webs, double tolls, reflections, pounces, drifts, undertows and the last oath itself. Learn the pattern, answer it, and take the next rank.',
+      locked: false, note: 'Playable now · Ten ranks · Enemies I–X',
+      boss: 'Sir Gloop to the Last Oath'
     },
     {
       id: 'clockwork', name: 'Clockwork Colossus', epithet: 'The machine remembers being a god',
@@ -243,8 +243,8 @@
     });
     var stage = map.querySelector('.dm-stage');
     if (stage) {
-      stage.textContent = self.encounterId === 'goblins' ? 'The toll road'
-        : self.encounterId === 'skeleton' ? 'The fog' : 'The moat';
+      var here = Enemies ? Enemies.byId(self.encounterId) : null;
+      stage.textContent = here ? 'The ' + (here.clearName || 'road') : 'The road';
     }
     var note = map.querySelector('.dm-note');
     if (note) {
@@ -258,10 +258,10 @@
         else if (p.clears) {
           var route = Enemies.routeFor('darkknight');
           var beyond = route[enc.index];
-          note.textContent = 'The ' + (enc.id === 'goblins' ? 'goblin toll' : 'moat') +
+          note.textContent = 'The ' + (enc.clearName || 'road') +
             ' is clear. ' + (beyond && !beyond.locked
               ? 'The next rank waits up the road.'
-              : 'The road beyond is still fog.');
+              : 'The Dark Knight road ends here. Nine more dreams are still asleep.');
         }
         else note.textContent = enc.routeBlurb;
       }
@@ -285,10 +285,13 @@
       var current = enc.id === this.encounterId;
       var cls = 'route-chip' + (current ? ' is-current' : '') + (enc.locked ? ' is-locked' : '') + (p.clears ? ' is-cleared' : '');
       var rankCls = Gear ? Gear.rankClass(enc.rank) : 'rank-f';
+      var chipName = enc.locked ? 'The fog' : (enc.routeName || enc.name);
+      var chipTitle = enc.locked ? (enc.lockNote || 'Still fog') : (enc.encounterName + ' · ' + enc.rank);
       html += '<button type="button" class="' + cls + '" data-enemy="' + enc.id + '" role="radio" aria-checked="' + current + '"' +
+        ' title="' + chipTitle + '" aria-label="' + chipTitle + '"' +
         (enc.locked ? ' aria-disabled="true"' : '') + '>' +
         '<b class="route-rank ' + rankCls + '">' + enc.rank + '</b>' +
-        '<span class="route-name">' + (enc.locked ? 'The fog' : enc.name) + '</span>' +
+        '<span class="route-name">' + chipName + '</span>' +
         '<i class="route-mark" aria-hidden="true">' + (p.clears ? '✓' : '') + '</i>' +
         '</button>';
     }
@@ -462,9 +465,9 @@
       var beyond = route[enc.index];
       noteText = 'Cleared ' + progress.clears + '× · ' + enc.rank +
         (progress.best ? ' · best ' + progress.best.grade + ' ' + U.fmt(progress.best.score) : '') +
-        (beyond && !beyond.locked ? '. The next rank waits up the road.' : '. The fog ahead has no face yet.');
+        (beyond && !beyond.locked ? '. The next rank waits up the road.' : '. The Dark Knight road is finished — nine more dreams are still asleep.');
     }
-    else noteText = 'Unbeaten · ' + enc.rank + ' rank. ' + enc.routeBlurb;
+    else noteText = 'Unbeaten · ' + enc.rank + ' rank · ' + (enc.patternName || 'a new pattern') + '. ' + enc.routeBlurb;
     set(document.getElementById('dc-note'), noteText);
     this.setCardLock(d.locked || !!(enc && enc.locked));
     var card = document.getElementById('dream-card');

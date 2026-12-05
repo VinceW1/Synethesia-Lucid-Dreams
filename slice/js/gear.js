@@ -31,6 +31,11 @@
       dmg: 1.16, trail: '#dff27a', trailName: 'fang-fire', sparks: 2,
       desc: 'A goblin fang lashed to a knight’s broken guard.'
     },
+    choirbone: {
+      id: 'choirbone', name: 'Choirbone Longblade', slot: 'weapon', rank: 'F+',
+      dmg: 1.22, trail: '#bcd8ff', trailName: 'choir-light', sparks: 3,
+      desc: 'A femur of the nave, ground thin enough to ring when it cuts.'
+    },
     moatplate: {
       id: 'moatplate', name: 'Moat-Rust Plate', slot: 'armour', rank: 'F-',
       guard: 0, cut: 0,
@@ -46,6 +51,11 @@
       guard: 1, cut: 2,
       desc: 'Scavenged straps. Light enough to flinch first.'
     },
+    requiemmail: {
+      id: 'requiemmail', name: 'Requiem Mail', slot: 'armour', rank: 'F+',
+      guard: 2, cut: 2,
+      desc: 'Choir-iron, cold to the touch. It hums the note it died on.'
+    },
     tallow: {
       id: 'tallow', name: 'Tallow Charm', slot: 'charm', rank: 'F-',
       energy: 0, mana: 0, mult: 0,
@@ -60,6 +70,116 @@
       id: 'skarntooth', name: 'Skarn’s Tooth', slot: 'charm', rank: 'F+',
       energy: 2, mana: 1, mult: .08,
       desc: 'Knotted on a gut string. It clacks when a pack is near.'
+    },
+    hymntooth: {
+      id: 'hymntooth', name: 'Hymn Tooth', slot: 'charm', rank: 'F+',
+      energy: 3, mana: 3, mult: .1,
+      desc: 'A molar that still holds a note. Two voices answer when you strike.'
+    },
+    widowfang: {
+      id: 'widowfang', name: 'Widowfang Needle', slot: 'weapon', rank: 'E-',
+      dmg: 1.28, trail: '#d99bff', trailName: 'silk-glow', sparks: 3,
+      desc: 'A spinneret ground to a point. It leaves a thread in the air.'
+    },
+    silkvest: {
+      id: 'silkvest', name: 'Silk-Weave Vest', slot: 'armour', rank: 'E-',
+      guard: 2, cut: 3,
+      desc: 'Woven from the bell bridge itself. Lighter than it has any right to be.'
+    },
+    webcharm: {
+      id: 'webcharm', name: 'Bell-Web Charm', slot: 'charm', rank: 'E-',
+      energy: 6, mana: 3, mult: .12,
+      desc: 'A bead of web that rings when two beats arrive together.'
+    },
+    bellhammer: {
+      id: 'bellhammer', name: 'Verger’s Bell-Hammer', slot: 'weapon', rank: 'E',
+      dmg: 1.34, trail: '#e8c07a', trailName: 'bell-iron', sparks: 4,
+      desc: 'The clapper, still warm. Every swing rings twice.'
+    },
+    vergerplate: {
+      id: 'vergerplate', name: 'Verger Plate', slot: 'armour', rank: 'E',
+      guard: 4, cut: 3,
+      desc: 'A bell’s mouth cut open and strapped across the chest.'
+    },
+    tollbell: {
+      id: 'tollbell', name: 'Toll Bell', slot: 'charm', rank: 'E',
+      energy: 4, mana: 6, mult: .14,
+      desc: 'It tolls once for every guard that falls. You are the only one who hears it.'
+    },
+    mirroredge: {
+      id: 'mirroredge', name: 'Mirrorglass Edge', slot: 'weapon', rank: 'E+',
+      dmg: 1.4, trail: '#bfeaff', trailName: 'mirrorlight', sparks: 4,
+      desc: 'A blade of glass that shows the blow before it lands.'
+    },
+    glassguard: {
+      id: 'glassguard', name: 'Glasshall Guard', slot: 'armour', rank: 'E+',
+      guard: 3, cut: 4,
+      desc: 'A pauldron of mirror-steel. It reflects the wearer, never the enemy.'
+    },
+    reflectcharm: {
+      id: 'reflectcharm', name: 'Reflection Charm', slot: 'charm', rank: 'E+',
+      energy: 5, mana: 5, mult: .16,
+      desc: 'A shard that answers every strike with a smaller, brighter copy.'
+    },
+    thornlance: {
+      id: 'thornlance', name: 'Briar Lance', slot: 'weapon', rank: 'D-',
+      dmg: 1.46, trail: '#c7e08a', trailName: 'thorn-green', sparks: 5,
+      desc: 'A stag’s antler, cut at the root and still growing.'
+    },
+    barkmail: {
+      id: 'barkmail', name: 'Thistle-Bark Mail', slot: 'armour', rank: 'D-',
+      guard: 2, cut: 5,
+      desc: 'Living bark. It flinches before you do.'
+    },
+    antlercharm: {
+      id: 'antlercharm', name: 'Antler Charm', slot: 'charm', rank: 'D-',
+      energy: 8, mana: 4, mult: .18,
+      desc: 'Three points for three steps. The fourth point is a breath.'
+    },
+    wispblade: {
+      id: 'wispblade', name: 'Wispblade', slot: 'weapon', rank: 'D',
+      dmg: 1.52, trail: '#9ff2e2', trailName: 'fen-light', sparks: 5,
+      desc: 'A blade of cold lantern-light. It hums between the beats.'
+    },
+    fogwrap: {
+      id: 'fogwrap', name: 'Fen Fog Wrap', slot: 'armour', rank: 'D',
+      guard: 5, cut: 4,
+      desc: 'A cloak of drowned mist. Blows arrive late and leave early.'
+    },
+    lanterncharm: {
+      id: 'lanterncharm', name: 'Wraith Lantern', slot: 'charm', rank: 'D',
+      energy: 5, mana: 7, mult: .2,
+      desc: 'A little light that keeps half-time. Do not look at it too long.'
+    },
+    tideblade: {
+      id: 'tideblade', name: 'Undertow Sabre', slot: 'weapon', rank: 'D+',
+      dmg: 1.58, trail: '#bde8ff', trailName: 'deepwater', sparks: 6,
+      desc: 'Forged in a flooded court. It cuts in two directions at once.'
+    },
+    courtmail: {
+      id: 'courtmail', name: 'Drowned Court Mail', slot: 'armour', rank: 'D+',
+      guard: 4, cut: 6,
+      desc: 'Mother-of-pearl plate. It rings like a distant ballroom.'
+    },
+    pearlcharm: {
+      id: 'pearlcharm', name: 'Court Pearl', slot: 'charm', rank: 'D+',
+      energy: 7, mana: 6, mult: .22,
+      desc: 'The Duchess’s last pearl. It remembers every bow.'
+    },
+    oathblade: {
+      id: 'oathblade', name: 'Oathgate Greatblade', slot: 'weapon', rank: 'C-',
+      dmg: 1.66, trail: '#ffd9a0', trailName: 'oathfire', sparks: 7,
+      desc: 'The warden’s sword. It is heavier than the promise that made it.'
+    },
+    oathplate: {
+      id: 'oathplate', name: 'Oathbound Plate', slot: 'armour', rank: 'C-',
+      guard: 6, cut: 6,
+      desc: 'The gate’s own iron. It has never once been set down.'
+    },
+    oathseal: {
+      id: 'oathseal', name: 'Last Oath Seal', slot: 'charm', rank: 'C-',
+      energy: 9, mana: 8, mult: .28,
+      desc: 'A seal with no name on it. It answers to whoever is still standing.'
     }
   };
 

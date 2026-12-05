@@ -371,6 +371,17 @@
       lockBtn.addEventListener('pointerup', releaseLock);
       lockBtn.addEventListener('pointercancel', releaseLock);
       lockBtn.addEventListener('lostpointercapture', function () { releaseLock(null); });
+      /* Keyboard activation (Enter/Space on the focused button) has no
+         pointer events. Guard against the click that follows a real pointer
+         release, and against Space's own lock cycle, by ignoring any click
+         that lands within 250 ms of a target change. */
+      lockBtn.addEventListener('click', function (e) {
+        if (e.detail !== 0) return;
+        if (self.sceneName !== 'battle' || !self.scene || !self.scene.cycleTarget) return;
+        var last = self.scene.lastTargetCycleAt;
+        if (last != null && self.scene.now() - last < .25) return;
+        self.scene.cycleTarget();
+      });
     }
 
     var abandon = U.$id('btn-abandon');

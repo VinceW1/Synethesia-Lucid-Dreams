@@ -1,11 +1,11 @@
-# Synesthesia // Lucid Dreams — Step 1 + Step 2 vertical slice (`slice/`)
+# Synesthesia // Lucid Dreams — the playable vertical slice (`slice/`)
 
 ## The two versions in this repository
 
 | Path | What it is | Rules |
 | --- | --- | --- |
 | `/index.html` (built from `parts/` with `parts/build.sh`) | The older, larger single-file build | **Treated as legacy architecture: do not copy its shape.** Only change it if explicitly asked, and then edit `parts/`, never the generated `index.html`. |
-| `slice/` | The active Step 1 vertical slice | All new work happens here. |
+| `slice/` | The active playable vertical slice | All new work happens here. |
 
 `slice/` is plain classic `<script>` files plus one stylesheet. No build step, no bundler, no dependencies, no assets, no network calls. It must run by opening `slice/index.html` or through `slice/tools/serve.js` (Bun). Do not introduce npm packages, TypeScript, frameworks, a bundler, or remote fonts.
 
@@ -30,10 +30,10 @@ Useful URL overrides for testing a specific device or budget: `?input=touch|wasd
 | `index.html` | Screens (menu / selector / battle), overlays (pause, results, settings, tutorial, credits, calibrate), breathing HUD, the lucid map SVG. |
 | `css/game.css` | The visual system, compact/mobile media queries. |
 | `js/util.js` | Math, colour, storage, `isTouch`, `inputMode`, `quality`. Loaded first. |
-| `js/audio.js` | `AudioEngine`: live-synthesised music per scene and every SFX. |
-| `js/art.js` | Canvas art: sleeper room, orbs, arena, slime, rune rings, fog. |
-| `js/chart.js` | The authored charts (slime + goblins), judgment windows, builds the note timeline. Keeps `ambush` and `who` on goblin notes. |
-| `js/enemies.js` | The Dark Knight route roster and rank ladder: Gloop, Skarn's Pack, the locked Bone Choir; charts, HP, shields, dialogue, drops. |
+| `js/audio.js` | `AudioEngine`: live-synthesised music per scene and every SFX. Battle variants: `goblins`, `bone`, and the seven `FOE_SCORES` (`widow`, `verger`, `mirror`, `stag`, `wraith`, `duchess`, `oath`). |
+| `js/art.js` | Canvas art: sleeper room, orbs, arena, slime, goblin, bone, `drawFoe` (seven later bosses), `drawFoeMinion` (seven underling silhouettes), `drawFoeBiome`, rune rings, fog. |
+| `js/chart.js` | The ten authored charts (`slime`, `goblins`, `bone`, `widow`, `verger`, `mirror`, `stag`, `wraith`, `duchess`, `oath`), judgment windows and the note timeline. `MAX_CHORD = 2` is enforced in `limitChords`; `tagChords` pairs simultaneous lanes. The slime chart is single-lane; goblins add ambush pairs; bone, widow, mirror, duchess and oath use authored two-note chords. |
+| `js/enemies.js` | The Dark Knight route roster and rank ladder, now ten playable ranks F− → C−: Gloop, Skarn's Pack, Bone Choir, Bell Widow, Iron Verger, Mirror Knight, Briar Stag, Lantern Wraith, Drowned Duchess, Last Oath. Each has its own `chart`, `patternName`, `audioVariant`, guards, HP, shield, dialogue and drops. |
 | `js/gear.js` | Earned gear, persistence (`syn.lucid.gear.v1`), loadout/stats, rank drops, clear records. |
 | `js/armoury.js` | The armoury overlay: slots, stats, owned gear, equipping. |
 | `js/ui.js` | Settings persistence, overlays, toasts, calibration, FPS readout. |
@@ -47,15 +47,19 @@ Useful URL overrides for testing a specific device or budget: `?input=touch|wasd
 
 - **One clock.** `audio.now()` is `ctx.currentTime` whenever an AudioContext exists. Notes, judgment, animation and the music scheduler all read it. Never mix in `performance.now()` while a context exists; doing so puts scheduled beats minutes into the future.
 - **Playhead = audio clock + `UI.settings.offset`**, via `inputTime()`. Desktop and touch share it.
-- **Windows:** ±55 ms Perfect, ±110 ms Good, ±165 ms Nice. A note is only judged inside a window; an out-of-window press calls `missNote`, a press with no note in catch range is a ghost tap. Auto-miss at +190 ms.
+- **Windows:** base ±60 ms Perfect, ±120 ms Good, ±180 ms Nice, with auto-miss at +205 ms, multiplied by `Chart.windowScaleFor(encounter.tier)`: F− 1.25 (≈±75/150/225, auto-miss +256), F 1.1, F+ 1.0, and tiers 3–9 tightening toward .86 (C−). `Chart.noteWindows(note, sceneScale)` is the single object for judgment, catch range, auto-miss, the lit gate's on/off timing and the note's visible lifetime, so the circle that looks forgiving is the circle that judges. A per-note `forgive` (splinter 1.25, pack lackey 1.12) widens one beat further; the renderer must never hard-code ±180/±60 again. A note is only judged inside a window; an out-of-window press calls `missNote`, a press with no note in catch range is a ghost tap. Auto-miss and `MISS.ms` read the same value, so a press can never arrive after the note was already failed.
+- **Two-note law:** `Chart.MAX_CHORD = 2`. `limitChords` drops any third simultaneous lane before sorting, and `tagChords` marks the surviving pair with `chord`, `chordId`, `chordSize` and `chordMate`. Never author a 3- or 4-lane step; if a future chart does, the guard silently removes the extra lane — fix the chart rather than raising the cap. Chords are announced by `announceChords` (`TOGETHER ×2` + `chordCall`) and drawn with a dashed link and double-pip badge. `addSplinterNotes` still places late beats only in clear gaps, so it cannot create a chord.
 - **Input modes:** `touch`, `wasd` (WASD+F), `ijkl` (IJKL+H), `arrows` (Arrows+F), and `auto`. Defined once in `INPUT_MODES` (`util.js`). `battle.js` rebuilds key maps from it (`applyInputMode`), and `ui.js`'s `syncInputUI`/`syncTouchChrome` drive labels, the LOCK button and hints. Change the map in `util.js`, never in `battle.js`.
 - **Keys arrive as physical codes** (`e.code`, lowercased: `keyw`, `arrowup`) from `app.js`. `setBindings` maps both the physical code and the short visible key to each lane, so `?input=`, layout and a missing `e.code` all resolve. Lock keys use `lockCodes` (e.g. `keyf`, or `keyf`+`space` for arrows).
 - **HUD keycaps carry `data-lane`**; `applyKeyLabels` writes the active layout into `laneEls`, never keyed by a physical letter that can collide (`D` down vs `D` right).
-- In touch mode the lock hint says `LOCK`, the touch button replaces the key row, and `.swipe-hint` is set to `display:block` explicitly (the stylesheet hides it under `body.is-touch`).
-- `auto` is a policy: it resolves to touch on touch-capable hardware and to WASD on a non-touch desktop before the key map is built. Never leave an automatic player with an empty lane map.
+- In touch mode the lock hint says `LOCK`, the touch button is the pointer control, and `.swipe-hint` is set to `display:block` explicitly (the stylesheet hides it under `body.is-touch`). The LOCK button is visible in every mode: an 80 px disc on touch, a compact pill above Pause on pointer devices.
+- **Touch is additive, never exclusive.** `setBindings('touch')` builds the WASD + F map, so W/A/S/D and F keep working while the screen is the chosen surface. Never leave a player with an empty lane map.
+- `auto` resolves to touch when touch exists and either the primary pointer is coarse (`pointer: coarse`) or the UA is mobile/tablet (`iPad|iPhone|iPod|Android|Mobile`). A touchscreen laptop reports fine pointers and no mobile UA, so it defaults to WASD; its screen is an explicit Settings choice. `?input=` still overrides auto.
+- **Beat guide:** a Settings toggle (default on) plays a short synthesized tick on every chart beat and the lane circles pulse on the same beat. It reads `audio.now()` through the normal clock, so it cannot drift from the notes.
+- **Shielded targeting:** when a boss is guarded by living minions, the blade auto-locks the lowest-HP guard instead of letting a 1-HP core soak hits behind an unbroken shield. An explicit boss lock (hold F) is respected until the next guard wave; the lock notice says which guard was taken.
 - Settings is reachable from the menu, the selector (gear button) and the pause overlay, and `arrows` is a visible fourth control choice. The menu footer and tutorial keycaps read from the active mode.
 - Dialogs are a stack: Settings opened over Pause hides/inerts Pause, Escape closes only the top dialog and keeps the battle paused, and closing restores the lower dialog. Only `pause` closing resumes the fight.
-- Desktop rhythm input is keyboard only; touch taps/swipes only fire when `U.isTouch` is true.
+- Pointer rhythm input (taps/swipes) only fires when `U.isTouch` is true. Keyboard input stays live in every mode, including touch.
 - `resetInputState()` runs on enter, pause, resume and after breathing.
 
 ## Performance rules (the game must stay smooth on weak devices)
@@ -74,33 +78,46 @@ Useful URL overrides for testing a specific device or budget: `?input=touch|wasd
 - Every strike plays a lane voice (`bladeUp/Down/Left/Right`), plus `slash`/`impact` on a hit and `wave` for the Lucent Wave. New attack types need their own voice.
 - Pause always `suspend()`s and resume always `resume()`s.
 
-## Balance (verified)
+## Balance (one-off measurement)
 
-**Enemy I — Sir Gloop** is unchanged: `BOSS_HP` 1400, `MINION_HP` [200, 150], `BOSS_SHIELD` .8 (damage kept while splinters live), `MISS_COST` {defense 5, attack 4, unguarded 3}. The starter kit is neutral (`dmg` 1, `guard/cut/energy/mana/mult` 0) so first-clear balance does not move.
+**Enemy I — Sir Gloop:** `enemies.js` 900 HP, splinter HP [160, 120], shield .8 (damage kept while splinters live); `battle.js` fallbacks match (`BOSS_HP` 900, `MINION_HP` [160, 120]); `MISS_COST` {defense 4, attack 3, unguarded 2}. Its chart is single-lane at every tier — never a chord, never four directions at once. Tier 0 spaces notes two beats apart; tier 2 tightens to one to one-and-a-half beats. Each split calls `addSplinterNotes`, which appends three (then four) late splinter beats with `forgive` 1.25, so more hands arrive but each is easier to hit. A splinter beat is placed only where every lane is clear for at least `.3 s` (or `.4` beat) around it; if no gap exists after 32 quarter-beat steps, that beat is dropped rather than stacked into a chord. Breathing and the reprise rebuild the authored timeline, so `restoreSplinterNotes()` re-inserts every split level's beats; living splinters never go silent. The starter kit is neutral (`dmg` 1, `guard/cut/energy/mana/mult` 0) so first-clear balance does not move.
 
-**Enemy II — Skarn's Pack** (`enemies.js`): BPM 126, `audioVariant: 'goblins'` (the reed/woodblock `goblinBattleStep`, not the slime score), Skarn 1600 HP, Nib/Krag 330 HP each, chief takes 70% damage while a lackey lives, 156 authored ambush notes over the full chart, 40 cycles (the fight ends on HP long before the loop). Its attack phrases are its own (paired call-and-response, scattershot ring, the chief's descending answer), not copies of the slime's. Target the pack first; lackey kills give +12 energy, raise `mult`, and a charm can raise both.
+**Enemy II — Skarn's Pack** (`enemies.js`): BPM 126, `audioVariant: 'goblins'` (the reed/woodblock `goblinBattleStep`, not the slime score), Skarn 1600 HP, Nib/Krag 320 HP each, chief takes 78% damage while a lackey lives, 156 authored ambush notes over the full chart, 40 cycles (the fight ends on HP long before the loop). Its attack phrases are its own (paired call-and-response, scattershot ring, the chief's descending answer), not copies of the slime's. Target the pack first; lackey kills give +12 energy, raise `mult`, and a charm can raise both.
 
-Scripted with the real `handleLane`/`missNote`/`damageTarget` paths and neutral gear (all inputs judged Good at +90 ms; 35% of notes hit at random):
+**Enemy III — The Bone Choir** (`enemies.js`, `chart.js`, `art.js`, `audio.js`): BPM 120, `audioVariant: 'bone'` (organ pedal, detuned choir, bone clack), 1600 HP, no shield, no minions, rank F+. Its chart is antiphonal and chord-heavy: `LR`, `UD`, `LD`, `RU` and `UL` are simultaneous lanes, and the third tier turns the hand around every two beats. The nave art is `drawBone` + `drawBoneNave`; the two candle flames are the two voices. Drops `choirbone`, `requiemmail`, `hymntooth`.
 
-- Gloop: Good-only wins at 32.5 s, 100 energy; 35% fails at 21.6 s and reaches breathing.
-- Goblins: Good-only wins at 26.8 s, 100 energy, 2 Lucent Waves; 35% fails at 15.0 s and reaches breathing.
+**Enemies IV–X — the later road** (`enemies.js`, `chart.js`, `art.js`, `audio.js`, `gear.js`): rank E− → C−, tier 3 → 9, BPM 116 → 150, HP 1,850 → 3,800, each with two guards (280 → 620 HP) and a distinct pattern. `widow` (The Web) mirrors a lane half a beat later; `verger` (The Toll) strikes the same lane twice; `mirror` (The Reflection) plays a phrase forward then backward; `stag` (The Pounce) bursts in threes then breathes; `wraith` (The Drift) lands off the beat; `duchess` (The Undertow) uses diagonal chords; `oath` (The Last Oath) combines the earlier motifs at 150 BPM. Each has its own `FOE_SCORES` variant, `drawFoe` silhouette and `drawFoeBiome` arena. Underling notes carry `who > 0` / `source: 'minion'`; the renderer draws them as cold hollow diamonds on dashed telegraphs and `announceUnderlings` gives them a higher two-tick cue. All seven guard pools are real: the boss takes `shield` damage (0.70–0.78) until both guards are dead.
 
-Re-run those two cases if HP, shield, damage windows or gear stats change. New gear makes an already-cleared rank easier; that is progression, not a first-clear fairness change. Best and clear records live in `Gear` (`syn.lucid.gear.v1`) only; the results screen and selector read the same store. Step 1's old dream-id best is merged on every `progress('gloop')` read and before `markCleared`, keeping the higher score/accuracy and the larger clear count.
+Scripted with the real `handleLane`/`missNote`/`damageTarget` paths, `enter()` lifecycle and neutral gear (Perfect = every note at +1 ms; Good = every note at +90 ms; Casual = 50% of notes at +40 ±70 ms; 20 seeded runs, fixed 30 Hz driver). The harness was temporary and is not committed, so these are one-off sanity checks, not a reproducible CI threshold: a different seed set or cadence moves the half-accuracy win counts by a run or two. The Gloop numbers predate the all-lane splinter-gap rule, which can move a few beats later or drop one; treat them as a rough guide until re-measured.
+
+- Gloop F−: Perfect 33.2 s, 20/20; Good-only 34.1 s, 100 energy, 20/20; Casual 10/20 wins, 54.7 s, 18 energy, 2 splits and all four splinters felled per run. The first fight now clears on Good timing every time; a coin-flip player wins about half the time (a second seed set landed at 11/20 and ~50 s, so read the rate as ~50%, not a fixed count).
+- Goblins F: Perfect 14.8 s, 20/20; Good-only 26.8 s, 100 energy, 20/20; Casual 8/20 wins, 29.0 s, 8 energy.
+- Bone Choir F+: Perfect 15.8 s, 20/20; Good-only 28.1 s, 100 energy, 20/20; Casual 3/20 wins, 25.5 s, 2 energy. F+ remains the hardest of the three for a 50%-accuracy player, so the ramp is F− → F → F+ rather than an inversion.
+
+The F− fight is deliberately the longest-reading fight: its notes are spaced for teaching, while F and F+ are shorter but denser and less forgiving. Difficulty is read from the win rate and the window width, not from time-to-clear.
+
+Re-run those cases if HP, shield, windows, miss costs or gear stats change. New gear makes an already-cleared rank easier; that is progression, not a first-clear fairness change. Best and clear records live in `Gear` (`syn.lucid.gear.v1`) only; the results screen and selector read the same store. Step 1's old dream-id best is merged on every `progress('gloop')` read and before `markCleared`, keeping the higher score/accuracy and the larger clear count.
 
 ## Ward and mana
 
 - A defense note hit banks Ward and Mana by timing (Perfect 10/14, Good 6/9, Nice 3/4, plus gear).
-- A broken block with 100 Ward spends 40 and absorbs the hit with no energy loss; with 12+ Ward it spends 12 and costs 5 energy; below 12 it costs 8 energy and says `INSUFFICIENT DEFENCE-CHARGE`.
-- A failed attack spends 10 Mana and 4 energy; below 10 Mana it costs 6 energy and says `INSUFFICIENT MANA`.
-- At 100 Mana the next clean strike unleashes the Lucent Wave (190 to every target).
+- A broken block with 100 Ward spends 40 and absorbs the hit with no energy loss; with 12+ Ward it spends 12 and costs 4 energy; below 12 it costs 6 energy and says `INSUFFICIENT DEFENCE-CHARGE`.
+- A failed attack spends 10 Mana and 3 energy; below 10 Mana it costs 5 energy and says `INSUFFICIENT MANA`.
+- A ghost tap costs 1 energy and 1 Ward, breaks the combo, and never drains Mana.
+- Repeated resource banners are throttled to one every 0.7 s; the cost and the `Miss` judgment still apply to every note. At 100 Mana the next clean strike unleashes the Lucent Wave (190 to every target).
 
 ## Known limitations
 
-- Per-frame visuals are inspected only through geometry/state in this environment, not by eye; the new goblin arena, armoury layout and ambush chevrons were not eyeballed.
+- Visuals were inspected through deterministic canvas frames at 1280×800 (desktop browser, quality high): the white circular notes, hot lane gate, target pill and Sir Gloop's first fight were checked. They were not checked on a physical touch device, and mobile layout was only checked through DOM/computed styles, not a screenshot.
+- Audio was not auditioned by ear in this environment; the bone variant, beat tick and bone line are verified by code path and runtime calls only.
 - The map is in-game world navigation inside the selector, not a walkable tile map.
-- The Bone Choir (skeleton) is authored as a locked fog node; Enemy III, walkable traversal and 2P are not implemented.
-- The two playable enemies form a picker, not a hard unlock chain: Skarn can be challenged before Gloop, and clearing Gloop does not open a third fight. The fog node is the honest end of this slice.
+- The ten playable enemies form a picker, not a hard unlock chain: any rank can be challenged first. Clearing the tenth opens no eleventh fight; the Dark Knight route ends at the Last Oath until the second ten are authored.
+- Only Dream 01 exists. The farm/cooking dream, the Quiet Choir, the Open Window, the second ten enemies and the Enemy XX finale are design, not code.
+- The ten-fight difficulty ramp was checked chart-by-chart (note count, max chord, tier, BPM, HP) and every model was rendered offscreen, but it has not been playtested end-to-end with every gear loadout. Treat the later ranks as tuned-but-unmeasured.
+- Walkable traversal and 2P are not implemented.
 - Lackey kills restore energy directly and raise the loot multiplier. There is no separate potion item or consumable inventory yet; the `potion` sound/message is the feedback for that recovery.
 - Gear changes damage, trail, ward economy and kill rewards; a separate gear-gated "special beat" unlock is not in this slice.
 - The camp/fog background still paints some gradients per frame; actor paints and pose objects are cached, but no frame-time measurement was taken on low-end hardware.
-- The goblin chart is 40 cycles for the backing score; the authored fight ends on HP, but a very slow player can hear the loop reprise.
+- Every chart is 40 cycles for the backing score; each authored fight ends on HP long before the loop, but a very slow player can hear it reprise.
+- `drawFoe` / `drawFoeMinion` build gradients per frame, matching the existing slime/goblin/bone approach; no frame-time measurement was taken on low-end hardware for the seven new bosses.
+- Underling art is one shared small-body renderer with seven silhouettes; it is readable and colour-coded, but less detailed than the boss paintings.

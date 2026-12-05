@@ -17,6 +17,48 @@
      the score reads at normal speaker levels. */
   var MUSIC_BUS_GAIN = 1.7;
 
+  /* The later ranks share one scheduler and differ by palette, pulse and
+     lead. `chords` are scale degrees; `pulse` is the eighth-note grid the
+     heart lands on; `bell` adds a struck-metal voice; `drone` holds the
+     floor. One function, seven fingerprints. */
+  var FOE_SCORES = {
+    widow: {
+      chords: [[50, 53, 57, 62], [46, 50, 53, 58], [43, 46, 50, 55], [45, 49, 52, 57]],
+      root: [38, 34, 31, 33], lead: [74, 77, 76, 70, 74, 79, 77, 72],
+      leadType: 'triangle', pulse: [0, 3, 4, 7], bell: false, drone: 'sine'
+    },
+    verger: {
+      chords: [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 60]],
+      root: [38, 34, 31, 33], lead: [62, 65, 69, 65, 62, 58, 57, 62],
+      leadType: 'sine', pulse: [0, 2, 4, 6], bell: true, drone: 'triangle'
+    },
+    mirror: {
+      chords: [[50, 54, 57, 62], [46, 50, 54, 58], [43, 47, 50, 55], [45, 49, 52, 57]],
+      root: [38, 34, 31, 33], lead: [74, 78, 74, 81, 78, 74, 73, 69],
+      leadType: 'square', pulse: [0, 2, 3, 4, 6, 7], bell: false, drone: 'sawtooth'
+    },
+    stag: {
+      chords: [[50, 55, 59, 64], [46, 51, 55, 60], [43, 48, 52, 57], [45, 50, 53, 58]],
+      root: [38, 34, 31, 33], lead: [66, 69, 73, 66, 69, 71, 73, 76],
+      leadType: 'triangle', pulse: [0, 2, 3, 5, 6], bell: false, drone: 'square'
+    },
+    wraith: {
+      chords: [[50, 53, 60, 64], [46, 49, 56, 60], [43, 46, 53, 57], [45, 48, 55, 59]],
+      root: [38, 34, 31, 33], lead: [81, 84, 79, 76, 81, 74, 77, 72],
+      leadType: 'sine', pulse: [1, 4, 6], bell: false, drone: 'sine'
+    },
+    duchess: {
+      chords: [[50, 57, 62, 66], [46, 53, 58, 62], [43, 50, 55, 59], [45, 52, 57, 61]],
+      root: [38, 34, 31, 33], lead: [74, 77, 81, 79, 77, 74, 72, 69],
+      leadType: 'triangle', pulse: [0, 2, 4, 6, 7], bell: true, drone: 'sine'
+    },
+    oath: {
+      chords: [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 60]],
+      root: [38, 34, 31, 33], lead: [62, 69, 74, 77, 79, 77, 74, 69],
+      leadType: 'sawtooth', pulse: [0, 2, 3, 4, 6, 7], bell: true, drone: 'triangle'
+    }
+  };
+
   var NOTE = {
     D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, Cs3: 49,
     D3: 50, E3: 52, F3: 53, G3: 55, A3: 57, Bb3: 58, C4: 60, Cs4: 61,
@@ -266,6 +308,8 @@
     else if (s.kind === 'select') this.selectStep(s, bar, s8, at);
     else if (s.kind === 'battle') {
       if (s.variant === 'goblins') this.goblinBattleStep(s, bar, s8, at);
+      else if (s.variant === 'bone') this.boneBattleStep(s, bar, s8, at);
+      else if (FOE_SCORES[s.variant]) this.foeBattleStep(s, bar, s8, at);
       else this.battleStep(s, bar, s8, at);
     } else if (s.kind === 'results') this.resultsStep(s, bar, s8, at);
   };
@@ -486,6 +530,122 @@
       for (var j = 0; j < 3; j++) {
         this.tone({ t: at + j * .1, freq: mtof(69 + j * 4), type: 'square', dur: 1.3, gain: .006, attack: .3, filter: { type: 'bandpass', freq: 1200, q: 2 }, rev: .8, dest: d });
       }
+    }
+  };
+
+  /* bone battle: a cold nave, an organ pedal and a choir that will not
+     resolve. Two detuned voices per chord are the two skulls answering;
+     the bone clack keeps the beat dry and legible under the wash. */
+  /* The later ranks: a low drone, a four-note wash, a configurable pulse and
+     one lead voice. The arrangement stays under the SFX bus so the ring is
+     always the loudest thing in the room. */
+  AudioEngine.prototype.foeBattleStep = function (s, bar, s8, at) {
+    var d = s.gain;
+    var cfg = FOE_SCORES[s.variant] || FOE_SCORES.widow;
+    var CH = cfg.chords;
+    var ROOT = cfg.root;
+    var ci = bar % 4;
+    var chord = CH[ci];
+    var intense = this.intensity > 0;
+    var lead = cfg.lead;
+
+    if (s8 === 0) {
+      this.tone({ t: at, freq: 142, to: 44, glide: .14, type: 'sine', dur: .42, gain: .14, attack: .002, rev: .24, dest: d });
+      this.tone({
+        t: at, freq: mtof(ROOT[ci] - 12), type: cfg.drone === 'square' ? 'square' : cfg.drone,
+        dur: 2.4, gain: cfg.drone === 'sawtooth' ? .022 : .032,
+        attack: .08, release: .8, filter: { type: 'lowpass', freq: cfg.drone === 'sawtooth' ? 210 : 300, q: 1 }, rev: .2, dest: d
+      });
+      for (var i = 0; i < 3; i++) {
+        this.tone({
+          t: at + i * .03, freq: mtof(chord[i] + 12), type: 'sine', dur: 2.6, gain: .014,
+          attack: .55, release: 1, rev: .7, pan: (i - 1) * .3, dest: d
+        });
+      }
+    }
+    if (cfg.pulse.indexOf(s8) >= 0) {
+      this.tone({ t: at, freq: 118, to: 42, glide: .1, type: 'sine', dur: .3, gain: s8 === 0 ? .1 : .06, attack: .002, dest: d });
+    }
+    if (cfg.bell && (s8 === 0 || (intense && s8 === 4))) {
+      this.tone({ t: at, freq: mtof(ROOT[ci] + 36), type: 'triangle', dur: 1.9, gain: .014, attack: .004, release: .9, rev: .65, dest: d });
+      this.tone({ t: at + .006, freq: mtof(ROOT[ci] + 43), type: 'sine', dur: 1.5, gain: .006, release: .8, rev: .7, dest: d });
+    }
+    if (s8 === 2 || s8 === 6 || (intense && s8 === 3)) {
+      var n = lead[(bar * 2 + (s8 === 6 ? 1 : 0)) % lead.length];
+      this.tone({
+        t: at, freq: mtof(n), type: cfg.leadType, dur: cfg.leadType === 'sawtooth' ? .2 : .3,
+        gain: .012, attack: .006,
+        filter: { type: 'bandpass', freq: cfg.leadType === 'square' ? 1500 : 1250, q: 1.4 },
+        rev: .4, pan: .16, dest: d
+      });
+      if (cfg.leadType === 'sawtooth') {
+        this.tone({ t: at + .004, freq: mtof(n - 12), type: 'triangle', dur: .26, gain: .006, rev: .35, dest: d });
+      }
+    }
+    if (s8 % 2 === 1) {
+      this.noise({ t: at, dur: .03, gain: intense ? .011 : .006, filter: { type: 'highpass', freq: 7200 }, pan: -.24, rev: .12, dest: d });
+    }
+    if (bar % 4 === 3 && s8 === 7) {
+      this.tone({ t: at, freq: 286, to: 142, glide: .28, type: 'sine', dur: .55, gain: .018, rev: .45, dest: d });
+    }
+    if (bar % 8 === 7 && s8 === 0) {
+      this.tone({ t: at, freq: mtof(ROOT[ci] - 12), type: 'sine', dur: 2.6, gain: .02, attack: 1.1, release: .9, rev: .5, dest: d });
+    }
+  };
+
+  AudioEngine.prototype.boneBattleStep = function (s, bar, s8, at) {
+    var d = s.gain;
+    var CH = [
+      [50, 57, 62, 65],   // Dm add9
+      [46, 53, 58, 62],   // Bb
+      [43, 50, 55, 58],   // Gm
+      [45, 52, 57, 60]    // A
+    ];
+    var ROOT = [38, 34, 31, 33];
+    var ci = bar % 4;
+    var chord = CH[ci];
+    var intense = this.intensity > 0;
+
+    if (s8 === 0) {
+      /* organ pedal holds the floor */
+      this.tone({
+        t: at, freq: mtof(ROOT[ci] - 12), type: 'triangle', dur: 3.4, gain: .04,
+        attack: .55, release: 1.3, filter: { type: 'lowpass', freq: 250, q: .9 }, rev: .35, dest: d
+      });
+      /* the choir swells in, two voices per note */
+      for (var i = 0; i < chord.length; i++) {
+        this.tone({
+          t: at + i * .05, freq: mtof(chord[i] + 12), type: 'sine', dur: 3.2, gain: .012,
+          attack: 1.15, release: 1.5, rev: .82, pan: (i - 1.5) * .28, dest: d
+        });
+        this.tone({
+          t: at + .03 + i * .05, freq: mtof(chord[i] + 12) + 4, type: 'sine', dur: 2.9, gain: .005,
+          attack: 1.3, release: 1.4, rev: .82, pan: (i - 1.5) * .34, dest: d
+        });
+      }
+    }
+    /* bone clack, the dry pulse under the wash */
+    if (s8 === 2 || s8 === 6) {
+      this.noise({ t: at, dur: .045, gain: .022, filter: { type: 'bandpass', freq: 2400, q: 2.6 }, rev: .18, pan: .12, dest: d });
+      this.tone({ t: at, freq: 520, to: 340, glide: .04, type: 'triangle', dur: .06, gain: .012, filter: { type: 'bandpass', freq: 1600, q: 1.4 }, dest: d });
+    }
+    if (s8 === 3 || s8 === 7) {
+      this.noise({ t: at, dur: .03, gain: .008, filter: { type: 'highpass', freq: 7600 }, pan: -.3, rev: .12, dest: d });
+    }
+    /* a funeral bell every other bar */
+    if (s8 === 0 && bar % 2 === 0) {
+      this.tone({ t: at, freq: mtof(69), type: 'sine', dur: 2.5, gain: .013, attack: .006, release: 1.6, rev: .85, dest: d });
+      this.tone({ t: at + .01, freq: mtof(69) * 2.01, type: 'sine', dur: 1.2, gain: .005, attack: .004, rev: .9, dest: d });
+    }
+    if (intense && (s8 === 1 || s8 === 5)) {
+      this.tone({ t: at, freq: mtof(chord[3] + 12), type: 'sine', dur: .8, gain: .011, attack: .18, release: .5, rev: .7, pan: .25, dest: d });
+    }
+    if (intense && s8 === 7) {
+      /* the choir draws breath before the answer */
+      this.noise({ t: at, dur: .5, gain: .012, filter: { type: 'bandpass', freq: 1800, q: .7 }, attack: .2, rev: .6, dest: d });
+    }
+    if (bar % 8 === 7 && s8 === 4) {
+      this.tone({ t: at, freq: mtof(38), type: 'sawtooth', dur: 3, gain: .015, attack: 1.4, release: 1.2, filter: { type: 'lowpass', freq: 180 }, rev: .5, dest: d });
     }
   };
 
@@ -735,10 +895,35 @@
         this.noise({ t: t + .1, dur: .12, gain: .028 * vol, filter: { type: 'bandpass', freq: 1700, q: 1 }, rev: .2, dest: d });
         this.tone({ t: t + .26, freq: 168, to: 96, glide: .3, type: 'triangle', dur: .5, gain: .028 * vol, attack: .02, filter: { type: 'lowpass', freq: 620 }, rev: .4, dest: d });
         break;
+      case 'chordCall':
+        /* two voices arrive together: a fifth, short and bright */
+        this.tone({ t: t, freq: 880 * pitch, type: 'sine', dur: .22, gain: .028 * vol, attack: .003, rev: .35, dest: d });
+        this.tone({ t: t, freq: 1320 * pitch, type: 'sine', dur: .22, gain: .018 * vol, attack: .003, rev: .35, dest: d });
+        this.noise({ t: t, dur: .05, gain: .012 * vol, filter: { type: 'highpass', freq: 5600 }, dest: d });
+        break;
+      case 'underling':
+        /* the cold little hands: two ticks, panned apart */
+        this.tone({ t: t, freq: 1720 * pitch, type: 'square', dur: .045, gain: .008 * vol, attack: .001, pan: -.3, dest: d });
+        this.tone({ t: t + .045, freq: 2060 * pitch, type: 'sine', dur: .06, gain: .012 * vol, attack: .001, pan: .3, rev: .15, dest: d });
+        break;
       case 'ambush':
         this.tone({ t: t, freq: 1660, to: 2380, glide: .05, type: 'square', dur: .08, gain: .016 * vol, filter: { type: 'bandpass', freq: 2000, q: 2 }, dest: d });
         this.noise({ t: t, dur: .1, gain: .032 * vol, filter: { type: 'highpass', freq: 3200 }, rev: .2, dest: d });
         this.tone({ t: t + .06, freq: 1480, to: 1120, glide: .08, type: 'triangle', dur: .12, gain: .014 * vol, dest: d });
+        break;
+      case 'beat':
+        /* the guide click: dry, high and short so it cuts the mix without
+           becoming a second instrument */
+        this.tone({ t: t, freq: 1720 * pitch, type: 'sine', dur: .045, gain: .04 * vol, attack: .001, rev: .04, dest: d });
+        this.noise({ t: t, dur: .016, gain: .009 * vol, filter: { type: 'highpass', freq: 5200 }, dest: d });
+        break;
+      case 'boneLine':
+        /* the choir's introduction: a minor cluster, a breath, a bone clack */
+        [50, 57, 62, 65].forEach(function (m, idx) {
+          this.tone({ t: t + idx * .06, freq: mtof(m + 12), type: 'sine', dur: 1.8, gain: .018 * vol, attack: .12, release: .9, rev: .85, pan: (idx - 1.5) * .25, dest: d });
+        }, this);
+        this.noise({ t: t, dur: .8, gain: .012 * vol, filter: { type: 'bandpass', freq: 1200, q: .6 }, attack: .15, rev: .7, dest: d });
+        this.tone({ t: t + .1, freq: 420, to: 280, glide: .06, type: 'triangle', dur: .09, gain: .012 * vol, filter: { type: 'bandpass', freq: 1200, q: 1.4 }, dest: d });
         break;
       case 'gear':
         [0, 5, 9, 12].forEach(function (semi, idx) {

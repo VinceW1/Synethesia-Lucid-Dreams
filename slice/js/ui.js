@@ -14,6 +14,7 @@
     sfx: 85,
     offset: 0,
     motion: false,
+    beatGuide: true,
     muted: false,
     calibrated: false,
     input: 'auto',
@@ -56,7 +57,7 @@
       'res-record', 'btn-res-retry', 'btn-res-select', 'res-enemy', 'res-loot-list',
       'res-splits-label',
       'vol-music', 'out-music', 'vol-sfx', 'out-sfx', 'offset-range', 'out-offset',
-      'toggle-motion', 'toggle-mute', 'btn-settings-close', 'btn-settings-done',
+      'toggle-motion', 'toggle-beat', 'toggle-mute', 'btn-settings-close', 'btn-settings-done',
       'btn-calibrate', 'settings-input-mode',
       'btn-tutorial-close', 'btn-tutorial-ok', 'btn-credits-close', 'btn-credits-ok',
       'btn-calib-skip', 'calib-pad', 'calib-count', 'calib-result', 'calib-window',
@@ -84,6 +85,7 @@
     if (els['offset-range']) els['offset-range'].value = String(settings.offset);
     if (els['out-offset']) els['out-offset'].textContent = settings.offset + ' ms';
     if (els['toggle-motion']) els['toggle-motion'].setAttribute('aria-pressed', String(!!settings.motion));
+    if (els['toggle-beat']) els['toggle-beat'].setAttribute('aria-pressed', String(settings.beatGuide !== false));
     if (els['toggle-mute']) els['toggle-mute'].setAttribute('aria-pressed', String(!!settings.muted));
     audio.setMusicVolume(settings.music / 100);
     audio.setSfxVolume(settings.sfx / 100);
@@ -109,7 +111,7 @@
     }
     if (els['settings-input-mode']) {
       els['settings-input-mode'].textContent = known
-        ? (U.isTouch ? 'Touch input · swipes + taps' : U.input.name + ' keys')
+        ? (U.isTouch ? 'Touch input · WASD + F also live' : U.input.name + ' keys')
         : (U.isTouch ? 'Touch controls (automatic)' : 'WASD + F (automatic)');
     }
     if (els['btn-calibrate']) els['btn-calibrate'].classList.toggle('hidden', !U.isTouch);
@@ -140,7 +142,7 @@
     if (els['menu-hint']) {
       els['menu-hint'].textContent = set
         ? 'The dreamer is listening. Press Enter to descend.'
-        : 'The dreamer is listening. Tap Lucid Synthesize to descend.';
+        : 'The dreamer is listening. Tap Synthesize Lucid Energy to descend.';
     }
     var lockCopy = els['tutorial-lock-copy'];
     if (lockCopy) {
@@ -179,7 +181,9 @@
        under body.is-touch), so show it explicitly rather than clearing the
        inline value and losing the cascade. */
     if (swipe) swipe.style.display = U.isTouch ? 'block' : 'none';
-    if (lock) lock.style.display = U.isTouch ? '' : 'none';
+    /* The target button is never hidden: it is the only pointer-friendly lock
+       control, and a hybrid laptop needs it with or without touch mode. */
+    if (lock) lock.style.display = '';
   }
 
   function chooseInput(mode) {
@@ -195,7 +199,7 @@
       if (app.scene.applyKeyLabels) app.scene.applyKeyLabels();
     }
     audio.sfx('uiOn', { gain: .7 });
-    toast(U.input.name === 'Touch' ? 'Touch controls on' : U.input.name + ' controls on');
+    toast(U.input.name === 'Touch' ? 'Touch controls on · WASD + F still work' : U.input.name + ' controls on');
   }
 
   function chooseQuality(name) {
@@ -402,7 +406,7 @@
     els['res-nice'].textContent = String(data.counts.nice || 0);
     els['res-miss'].textContent = String(data.counts.miss || 0);
     els['res-energy'].textContent = String(Math.round(data.energy || 0));
-    els['res-splits'].textContent = String(data.splits || 0);
+    els['res-splits'].textContent = String(data.extraValue == null ? (data.splits || 0) : data.extraValue);
     els['res-waves'].textContent = String(data.waves || 0);
     renderLoot(data.loot, data.spoilsDone);
     els['res-record'].textContent = data.newBest ? 'A new record for this dream.' : 'The dream remembers your timing.';
@@ -647,6 +651,12 @@
       els['toggle-motion'].setAttribute('aria-pressed', String(settings.motion));
       saveSettings();
       audio.sfx('ui');
+    });
+    U.on(els['toggle-beat'], 'click', function () {
+      settings.beatGuide = settings.beatGuide === false;
+      els['toggle-beat'].setAttribute('aria-pressed', String(settings.beatGuide));
+      saveSettings();
+      audio.sfx(settings.beatGuide ? 'beat' : 'ui', { gain: .6 });
     });
     U.on(els['toggle-mute'], 'click', toggleSound);
     U.on(els['btn-calibrate'], 'click', function () { startCalibration(null); });

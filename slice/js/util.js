@@ -159,11 +159,17 @@
   try { query = new URLSearchParams(window.location.search); } catch (e) { query = null; }
   function q(name) { return query ? query.get(name) : null; }
 
-  /* Device touch capability, independent of what the player chose. */
+  /* Device touch capability, independent of what the player chose. A
+     touchscreen laptop is still a laptop: a fine pointer means the keyboard
+     is the better default, and its screen can be chosen in Settings. A
+     phone/tablet auto-selects touch, including an iPad with a trackpad (its
+     UA is the reliable signal; the pointer can report as fine). */
   var touchCapable = false;
   try {
-    touchCapable = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) &&
-      (!window.matchMedia || window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1);
+    var anyTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : anyTouch;
+    var mobileUA = /iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent || '');
+    touchCapable = anyTouch && (!!coarse || mobileUA);
   } catch (e) {
     touchCapable = false;
   }

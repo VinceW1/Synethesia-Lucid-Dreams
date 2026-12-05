@@ -21,9 +21,15 @@
        controls before building a key map. Otherwise a fresh desktop player
        has an empty lane map and cannot play. */
     mode = U.resolveInputMode ? U.resolveInputMode(mode) : (mode === 'auto' ? (U.isTouch ? 'touch' : 'wasd') : mode);
+    /* Touch is additive, never exclusive. A hybrid laptop that asks for the
+       on-screen controls must still answer W/A/S/D + F, and an iPad with a
+       keyboard must not go dead because its screen is the chosen surface. */
+    if (mode === 'touch') mode = 'wasd';
     var def = (U.INPUT_MODES || {})[mode] || { lanes: {}, lock: [] };
-    KEY_TO_LANE = {};
-    LANE_KEYS = {};
+    /* Clear in place: `SYN.BATTLE_KEYS` keeps a reference to these maps, and
+       replacing them would leave that debug view permanently empty. */
+    for (var oldKey in KEY_TO_LANE) delete KEY_TO_LANE[oldKey];
+    for (var oldLane in LANE_KEYS) delete LANE_KEYS[oldLane];
     for (var code in (def.lanes || {})) {
       var lane = def.lanes[code];
       var key = code === 'ArrowUp' ? 'arrowup' : code === 'ArrowDown' ? 'arrowdown' :
@@ -44,11 +50,15 @@
     };
   }
 
-  /* Difficulty of Enemy I. Tuned to be clearable by a first-time player. */
-  var BOSS_HP = 1400;
-  var MINION_HP = [200, 150];          /* split I, split II */
+  /* Fallback values for Enemy I. The live numbers are in `enemies.js`; these
+     must match it so a missing encounter can never silently harden the first
+     fight. Tuned to be clearable by a first-time player. */
+  var BOSS_HP = 900;
+  var MINION_HP = [160, 120];          /* split I, split II */
   var BOSS_SHIELD = .8;                /* damage kept while splinters live */
-  var MISS_COST = { defense: 5, attack: 4, unguarded: 3 };
+  /* A missed beat should sting and teach, not erase a run. The unguarded hit
+     is still the expensive one; a broken block with Ward banked is cheaper. */
+  var MISS_COST = { defense: 4, attack: 3, unguarded: 2 };
 
   /* The starter kit is neutral by design: Enemy I's tuned balance must not
      move when the gear system is introduced. */
@@ -74,6 +84,9 @@
     this._poses = {};
     this.maxHP = this.enc.bossHp || BOSS_HP;
     this.shieldFactor = this.enc.shield == null ? BOSS_SHIELD : this.enc.shield;
+    /* Easier ranks open the ring wider; every window and catch radius below
+       reads this, so the difficulty ladder is one number, not five. */
+    this.windowScale = Chart.windowScaleFor ? Chart.windowScaleFor(this.enc.tier) : 1;
     this.boss = {
       id: 'boss',
       name: this.enc.bossName || this.enc.name || 'Sir Gloop',
@@ -83,6 +96,7 @@
     this.minions = [];
     this._aliveCache = null;
     this.targetId = 'boss';
+    this.lastTargetCycleAt = -1;
     this._minionSeq = 0;
 
     this.energy = 100;
@@ -145,6 +159,7 @@
     this.lastHeart = 0;
     this.lastWarningText = null;
     this.shieldNoticeAt = 0;
+    this.lastResourceMsgAt = 0;
     this._minionRailDirty = true;
     this.minionFills = {};
     this.geom = null;
@@ -181,9 +196,7 @@
     if (fEl) fEl.textContent = lockLabel;
     var hint = document.querySelector('#lock-panel .lock-hint');
     if (hint) {
-      hint.innerHTML = U.isTouch
-        ? 'Tap <kbd>LOCK</kbd> to cycle · hold to return'
-        : 'Tap <kbd>' + lockLabel + '</kbd> to cycle · hold to return';
+      hint.innerHTML = 'Tap <kbd>LOCK</kbd> or <kbd>' + lockLabel + '</kbd> to cycle · hold to return';
     }
   };
 
@@ -238,6 +251,7 @@
     this._aliveCache = null;
     this._minionSeq = 0;
     this.targetId = 'boss';
+    this.lastTargetCycleAt = -1;
     this.paused = false;
     this.failing = false;
     this.won = false;
@@ -262,12 +276,13 @@
     this.failStill = null;
     this.section = null;
     this.phase = 'intro';
+    this.lastPulseBeat = -1;
     this.audio.intensity = 0;
     this.audio.unlock();
     this.useAudioClock = !!(this.audio.ctx && this.audio.ctx.state !== 'closed');
     this.clockOffset = 0;
     this.startAt = 0;
-    if (this.model === 'goblin') this.spawnPack();
+    if (this.enc.lackeys && this.enc.lackeys.length) this.spawnPack();
     this.syncHUD(true);
     this.startTimeline();
     this.audio.setFilter(16000, .2);
@@ -278,7 +293,10 @@
     this.audio.sfx('ignite', { gain: .8 });
     this.clearBattleChrome();
     this.live('Battle begins. Defend on the ring, then strike when ' + (this.boss.name || 'the enemy') + ' pauses.');
-    var tipText = this.enc.resourceTip || '';
+    var tipText = this.enc.patternHint
+      ? (this.enc.patternName ? this.enc.patternName + ' — ' : '') + this.enc.patternHint
+      : '';
+    if (this.enc.resourceTip) tipText += (tipText ? ' ' : '') + this.enc.resourceTip;
     if (U.isTouch) {
       tipText = (tipText ? tipText + ' ' : '') +
         'Swipe toward a lane — or tap its target ring. LOCK cycles targets; hold to snap back.';
@@ -293,6 +311,7 @@
   BattleScene.prototype.spawnPack = function () {
     var enc = this.enc;
     var lackeys = enc.lackeys || [];
+    if (!lackeys.length) return;
     var hp = enc.lackeyHp || 300;
     var now = this.now();
     for (var i = 0; i < lackeys.length; i++) {
@@ -310,6 +329,7 @@
     this._minionSeq = lackeys.length;
     this._aliveCache = null;
     this._minionRailDirty = true;
+    this.autoTargetShield();
     this.syncMinions();
     this.syncLock();
   };
@@ -331,6 +351,12 @@
       return {
         beat: n.beat, lane: n.lane, kind: n.kind, approach: n.approach, accent: n.accent,
         ambush: !!n.ambush, who: n.who == null ? 0 : n.who,
+        source: n.source || ((n.who || 0) > 0 ? 'minion' : 'boss'),
+        chord: !!n.chord, chordId: n.chordId || null, chordMate: n.chordMate || null,
+        chordSize: n.chordSize || 1,
+        /* A lackey's beat is a bigger, softer circle than the chief's. */
+        forgive: n.forgive || ((n.who || 0) > 0 ? 1.12 : 1),
+        splinter: !!n.splinter,
         section: n.section, tier: n.tier, noteId: n.noteId,
         time: this.startAt + n.beat * this.spb,
         judged: false, result: null, judgedAt: 0, missAt: 0, alpha: 1, pulse: 0
@@ -342,6 +368,7 @@
     this.phase = 'intro';
     this.t = 0;
     this.lastBeat = -2;
+    this.lastPulseBeat = -1;
   };
 
   BattleScene.prototype.cacheHud = function () {
@@ -418,6 +445,9 @@
       R: { x: w / 2 + R, y: cy, angle: 0 }
     };
     this.geom = { cx: w / 2, cy: cy, R: R, ar: ar, bossR: bossR, anchors: anchors, w: w, h: h };
+    /* Screen-space gradients made for the old anchors must not survive a resize. */
+    this._laneGlow = null;
+    this._arenaHalo = null;
   };
 
   BattleScene.prototype.resize = function () {
@@ -484,6 +514,7 @@
     if (this.timeline && beat > this.timeline.totalBeats + 1.5) {
       this.loops++;
       this.startTimeline();
+      this.restoreSplinterNotes();
       this.syncHUD(true);
       UI.callout('THE DREAM TURNS', this.enc.loopSub || 'The dream reprises. The song is not finished with you.', 'defense', 1600);
       return;
@@ -491,9 +522,18 @@
     var sec = Chart.sectionAtBeat(this.timeline, Math.max(0, beat));
     if (!this.section || sec.index !== this.section.index) this.onSection(sec);
     this.lastBeat = beat;
+    /* One quiet tick on every beat, from the first bar. It is the same clock
+       the notes use, so it cannot drift from the music. */
+    var pulseBeat = Math.floor(beat);
+    if (pulseBeat !== this.lastPulseBeat && beat >= 0) {
+      this.lastPulseBeat = pulseBeat;
+      if (UI.settings.beatGuide !== false) this.audio.sfx('beat', { gain: .35 });
+    }
 
     this.activateNotes(now);
     this.announceAmbushes(now);
+    this.announceChords(now);
+    this.announceUnderlings(now);
     this.autoMiss(now);
     this.syncHUD();
     this.syncLock();
@@ -554,6 +594,48 @@
     }
   };
 
+  /* A chord is two lanes on one instant. Announce it once, at the midpoint
+     between the two anchors, and give it its own two-tone call — the player
+     should hear "together" before they have to press it. */
+  BattleScene.prototype.announceChords = function (now) {
+    for (var i = 0; i < this.active.length; i++) {
+      var n = this.active[i];
+      if (!n.chord || n.chordCalled || n.judged) continue;
+      if (now < n.time - n.approach * .58) continue;
+      for (var j = 0; j < this.active.length; j++) {
+        if (this.active[j].chordId === n.chordId) this.active[j].chordCalled = true;
+      }
+      this.audio.sfx('chordCall', { gain: .55 });
+      var a = this.geom.anchors[n.lane];
+      var mate = null;
+      for (var k = 0; k < this.active.length; k++) {
+        if (this.active[k].noteId === n.chordMate) { mate = this.active[k]; break; }
+      }
+      var b = mate ? this.geom.anchors[mate.lane] : a;
+      this.floaters.push({
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2 - (mate ? this.geom.ar * .4 : this.geom.ar * 1.4),
+        text: 'TOGETHER ×2', color: '#ffe9c2', life: .8, max: .8, size: 9, vy: -12
+      });
+    }
+  };
+
+  /* Underling throws get their own soft double-tick. The boss's beat keeps
+     the warm block voice; the small hands are colder and higher. */
+  BattleScene.prototype.announceUnderlings = function (now) {
+    for (var i = 0; i < this.active.length; i++) {
+      var n = this.active[i];
+      if (!this.isUnderlingNote(n) || n.underlingCalled || n.judged) continue;
+      if (now < n.time - n.approach * .66) continue;
+      n.underlingCalled = true;
+      /* A chord of two underling notes is one small gesture, not two
+         overlapping cues. */
+      if (this._underlingSfxAt && now - this._underlingSfxAt < .12) continue;
+      this._underlingSfxAt = now;
+      this.audio.sfx('underling', { gain: .32, pitch: 1 + (n.who % 3) * .05 });
+    }
+  };
+
   BattleScene.prototype.activateNotes = function (now) {
     while (this.noteNext < this.notes.length && this.notes[this.noteNext].time - 2.3 <= now) {
       this.active.push(this.notes[this.noteNext]);
@@ -580,8 +662,9 @@
     for (var i = 0; i < this.active.length; i++) {
       var n = this.active[i];
       if (n.judged || n.lane !== lane) continue;
+      var catchRange = Chart.noteWindows(n, this.windowScale).miss / 1000;
       var d = Math.abs(n.time - time);
-      if (d <= .19 && d < bestD) { best = n; bestD = d; }
+      if (d <= catchRange && d < bestD) { best = n; bestD = d; }
     }
     return best;
   };
@@ -596,7 +679,7 @@
       return;
     }
     var delta = (this.inputTime() - note.time) * 1000;
-    var win = Chart.judgeOffset(delta);
+    var win = Chart.judgeOffset(delta, Chart.noteWindows(note, this.windowScale).scale);
     if (!win) {
       /* Inside the catch radius but outside every window: this is a real
          mistimed beat, so let missNote see it while it is still unjudged. */
@@ -729,9 +812,9 @@
   BattleScene.prototype.ghostPenalty = function (lane) {
     this.spawnGhostTap(lane);
     this.combo = 0;
-    this.energy = Math.max(0, this.energy - 2);
-    this.defense = Math.max(0, this.defense - 2);
-    this.mana = Math.max(0, this.mana - 1);
+    /* A stray tap is information, not a wound. The combo is the real price. */
+    this.energy = Math.max(0, this.energy - 1);
+    this.defense = Math.max(0, this.defense - 1);
     this.score = Math.max(0, this.score - 10);
     var a = this.geom.anchors[lane];
     this.floaters.push({
@@ -804,11 +887,11 @@
         this.defense -= 12;
         this.wardNotified = false;
         energyLoss = MISS_COST.defense;
-        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'GUARD BROKEN · −12 WARD', color: '#b8c4d8', life: 1, max: 1, size: 11, vy: -22 });
+        this.resourceMessage('GUARD BROKEN · −12 WARD', '#b8c4d8', -18, 1);
       } else {
         energyLoss = MISS_COST.defense + Math.max(1, MISS_COST.unguarded - (armor.cut || 0));
         this.whips.push({ lane: note.lane, life: .44, max: .44 });
-        this.floaters.push({ x: this.geom.cx, y: this.geom.cy + 10, text: 'INSUFFICIENT DEFENCE-CHARGE', color: '#ff6b85', life: 1.25, max: 1.25, size: 11, vy: -18 });
+        this.resourceMessage('INSUFFICIENT DEFENCE-CHARGE', '#ff6b85', 10, 1.25);
         this.audio.sfx('warning', { gain: .55 });
       }
       if (!absorbed && !automatic) {
@@ -820,10 +903,10 @@
       if (this.mana >= 10) {
         this.mana -= 10;
         energyLoss = MISS_COST.attack;
-        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'SPELL FIZZLED · −10 MANA', color: '#c9b7ff', life: 1.1, max: 1.1, size: 10, vy: -18 });
+        this.resourceMessage('SPELL FIZZLED · −10 MANA', '#c9b7ff', -18, 1.1);
       } else {
         energyLoss = MISS_COST.attack + 2;
-        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'INSUFFICIENT MANA', color: '#ff6b85', life: 1.25, max: 1.25, size: 11, vy: -18 });
+        this.resourceMessage('INSUFFICIENT MANA', '#ff6b85', -18, 1.25);
         this.audio.sfx('warning', { gain: .45 });
       }
       this.audio.sfx('blockWeak', { gain: .35 });
@@ -838,12 +921,26 @@
     this.syncHUD();
   };
 
+  /* A miss still applies every cost; only the repeated banner is throttled.
+     Without this, a player who stops pressing gets a wall of identical text
+     over the arena — the opposite of telling them when to press. */
+  BattleScene.prototype.resourceMessage = function (text, color, yOff, life) {
+    var now = this.now();
+    if (now - this.lastResourceMsgAt < .7) return;
+    this.lastResourceMsgAt = now;
+    this.floaters.push({
+      x: this.geom.cx, y: this.geom.cy + yOff, text: text, color: color,
+      life: life, max: life, size: 11, vy: -18
+    });
+  };
+
   BattleScene.prototype.autoMiss = function (now) {
     if (this.failing || this.finished || this.won) return;
     var judgedNow = now - UI.settings.offset / 1000;
     for (var i = 0; i < this.active.length; i++) {
       var n = this.active[i];
-      if (!n.judged && judgedNow > n.time + .19) {
+      var late = Chart.noteWindows(n, this.windowScale).miss / 1000;
+      if (!n.judged && judgedNow > n.time + late) {
         this.missNote(n, true);
         if (this.failing) return;
       }
@@ -935,6 +1032,27 @@
     return this.boss;
   };
 
+  /* A shielded core cannot be finished. Rather than let a player batter a
+     1-HP boss behind an unbroken guard, the blade defaults to the nearest
+     living guard. An explicit boss lock is respected until the next guard
+     arrives: the player can always snap back, and the lock panel tells them. */
+  BattleScene.prototype.autoTargetShield = function () {
+    if (this.targetId !== 'boss') return;
+    var alive = this.aliveMinions();
+    if (!alive.length) return;
+    var pick = alive[0];
+    for (var i = 1; i < alive.length; i++) {
+      if (alive[i].hp < pick.hp) pick = alive[i];
+    }
+    this.targetId = pick.id;
+    /* The lock panel changes by itself; say why, where the eye is. */
+    this.floaters.push({
+      x: this.geom.cx, y: this.geom.cy - this.geom.bossR - 56,
+      text: 'LOCK → ' + String(pick.label || pick.name || 'GUARD').toUpperCase(),
+      color: '#cfeaff', life: 1.7, max: 1.7, size: 10, vy: -9
+    });
+  };
+
   BattleScene.prototype.availableTargets = function () {
     return [this.boss].concat(this.aliveMinions());
   };
@@ -942,11 +1060,18 @@
   /* A note's authored `who` is re-mapped onto the living pack, so killing a
      lackey changes who throws the beat, never when the beat arrives. */
   BattleScene.prototype.actorForNote = function (note) {
-    if (this.model !== 'goblin') return this.boss;
+    if (!this.enc.lackeys || !this.enc.lackeys.length) return this.boss;
     var alive = this.aliveMinions();
     if (!alive.length) return this.boss;
     if (!note || note.who == null || note.who === 0) return this.boss;
     return alive[(note.who - 1) % alive.length];
+  };
+
+  /* A note keeps its authored `who`, but once every guard is dead the boss has
+     absorbed the phrase: it should read as a boss beat again, not as a small
+     hand that is no longer on the field. */
+  BattleScene.prototype.isUnderlingNote = function (note) {
+    return !!(note && note.who > 0 && this.aliveMinions().length > 0);
   };
 
   BattleScene.prototype.targetPosition = function (target) {
@@ -1072,9 +1197,71 @@
         life: .6, max: .6, color: '#b493ff', width: 2
       });
     }
+    this.autoTargetShield();
+    this.addSplinterNotes(level);
     this.syncMinions();
     this.syncHUD(true);
     this.syncLock();
+  };
+
+  /* The split does not just add targets: the splinters start throwing their
+     own beats. They join the authored chart late, on free lanes, and each
+     one is tagged `forgive` so its circle is wider than the knight's. That
+     is the trade the first fight is built on: more hands, softer hands. */
+  BattleScene.prototype.addSplinterNotes = function (level, quiet) {
+    var now = this.now();
+    var count = level === 1 ? 3 : 4;
+    var lanes = ['U', 'D', 'L', 'R'];
+    var start = now + Math.max(2.6, this.spb * 3);
+    /* A splinter beat must not share a moment with ANY authored or
+       previously-added note, on any lane: the first fight promises one
+       direction at a time. If the first slot is busy, walk it forward in
+       quarter-beats until the whole timeline is clear. If even 32 steps are
+       blocked, drop that beat rather than force a chord. */
+    var gap = Math.max(.3, this.spb * .4);
+    var placed = 0;
+    for (var i = 0; i < count; i++) {
+      var time = start + i * this.spb * 1.5;
+      var lane = lanes[(level + i) % lanes.length];
+      var freeAt = false;
+      for (var tries = 0; tries < 32 && !freeAt; tries++) {
+        freeAt = true;
+        for (var j = 0; j < this.notes.length; j++) {
+          if (Math.abs(this.notes[j].time - time) < gap) { freeAt = false; break; }
+        }
+        if (!freeAt) time += this.spb * .25;
+      }
+      if (!freeAt) continue;
+      var note = {
+        beat: (time - this.startAt) / this.spb,
+        lane: lane, kind: 'defense', approach: 1.9,
+        accent: false, ambush: false,         who: 1, source: 'minion',
+        section: this.section ? this.section.index : 0,
+        tier: this.enc.tier || 0,
+        noteId: 'splinter' + level + '-' + i,
+        time: time, judged: false, result: null, judgedAt: 0, missAt: 0, alpha: 1, pulse: 0,
+        forgive: 1.25, splinter: true
+      };
+      /* Insert in time order after the notes already activated. The new
+         times are in the future, so this can never rewind noteNext. */
+      var at = this.noteNext;
+      while (at < this.notes.length && this.notes[at].time < time) at++;
+      this.notes.splice(at, 0, note);
+      placed++;
+    }
+    if (placed && !quiet) {
+      this.floaters.push({
+        x: this.geom.cx, y: this.geom.cy - this.geom.bossR - 34,
+        text: 'SPLINTERS JOIN THE RING', color: '#8ff3d5', life: 1.6, max: 1.6, size: 10, vy: -10
+      });
+    }
+  };
+
+  /* Breathing and the reprise both rebuild the authored timeline from scratch.
+     The splinters are still alive, so their beats must be re-inserted too; the
+     quiet flag avoids repeating the "join" floater on every recovery. */
+  BattleScene.prototype.restoreSplinterNotes = function () {
+    for (var level = 1; level <= this.splits; level++) this.addSplinterNotes(level, true);
   };
 
   BattleScene.prototype.killMinion = function (minion) {
@@ -1129,6 +1316,7 @@
     var idx = list.findIndex(function (t) { return t.id === this.targetId; }, this);
     var next = list[(idx + 1) % list.length];
     this.targetId = next.id;
+    this.lastTargetCycleAt = this.now();
     this.audio.sfx('lock');
     this.flashLock();
     this.syncLock();
@@ -1188,7 +1376,7 @@
     this.resultsShown = false;
     this.audio.intensity = 0;
     this.audio.sfx('bossDie');
-    if (this.model === 'goblin') this.audio.sfx('goblinLine', { gain: .35 });
+    if (this.enc.victorySfx) this.audio.sfx(this.enc.victorySfx, { gain: .38 });
     this.audio.sfx('victory');
     this.audio.stopScene(1.4);
     UI.callout(this.enc.winTitle || 'DREAM CLEARED', this.enc.winSub || 'The moat goes still. Sir Gloop salutes with a dented helm.', 'attack', 2600);
@@ -1250,7 +1438,8 @@
       grade: grade, stars: stars, score: this.score,
       accuracy: acc, maxCombo: this.maxCombo, counts: this.counts,
       energy: this.energy, splits: this.kills,
-      extraLabel: this.model === 'goblin' ? 'Goblins felled' : 'Splinters felled',
+      extraLabel: this.enc.resultsLabel || 'Splinters felled',
+      extraValue: this.enc.resultsValue,
       waves: this.waves,
       loot: lootInfo, spoilsDone: !earned,
       newBest: newBest, note: notes[grade] || notes.C
@@ -1345,6 +1534,7 @@
     this.active = [];
     this.noteNext = 0;
     this.section = null;
+    this.restoreSplinterNotes();
     this.syncHUD(true);
     this.syncMinions();
     this.syncLock();
@@ -1433,7 +1623,11 @@
   BattleScene.prototype.applyInputMode = function () {
     this.bindings = setBindings(U.inputMode);
     this.laneLabels = {};
-    for (var lane in LANE_KEYS) this.laneLabels[lane] = this.keyLabelFor(lane);
+    /* On a touch surface the ring speaks in colours, not key letters. The
+       keys still work; they are just not the instruction being shown. */
+    if (!U.isTouch) {
+      for (var lane in LANE_KEYS) this.laneLabels[lane] = this.keyLabelFor(lane);
+    }
     /* Switching controls mid-battle must not carry a held lock or lane key
        into the new map. */
     this.resetInputState();
@@ -1453,8 +1647,9 @@
   BattleScene.prototype.pointerDown = function (x, y, id, pointerType) {
     if (this.paused || this.failing || this.finished || this.won) return;
     /* With touch disabled, rhythm input is the keys only. Touch and pen taps
-       and swipes work whenever the player has touch input on. */
-    if (!U.isTouch || pointerType === 'mouse') return;
+       and swipes work whenever the player has touch input on; a mouse does
+       too, so Touch mode can be tried (and tested) on a desktop. */
+    if (!U.isTouch) return;
     var g = this.geom;
     for (var lane in g.anchors) {
       var a = g.anchors[lane];

@@ -2,7 +2,7 @@
 
 > **How to use this file — quickest way:** open **`slice/GAME_PROMPT.txt`** (same text, plain, no markers), select all, copy, paste into a fresh chat. It is ~3,400 words and contains only the prompt.
 >
-> **This file** holds the same prompt between "PROMPT START" and "PROMPT END", plus notes for you afterwards. Everything in between explains the whole game, not only Step 1, and points at the working Step 1 build in `slice/` as the reference implementation to copy from. If you edit the prompt here, regenerate the .txt with `cd slice && awk 'f && /^## PROMPT END/{exit} f{print} /^## PROMPT START/{f=1}' GAME_PROMPT.md | sed 's/^### /## /' > GAME_PROMPT.txt`.
+> **This file** holds the same prompt between "PROMPT START" and "PROMPT END", plus notes for you afterwards. Everything in between explains the whole game, not only Step 1, and points at the working slice build in `slice/` as the reference implementation to copy from. If you edit the prompt here, regenerate the .txt with `cd slice && awk 'f && /^## PROMPT END/{exit} f{print} /^## PROMPT START/{f=1}' GAME_PROMPT.md | sed 's/^### /## /' > GAME_PROMPT.txt`.
 
 ---
 
@@ -46,8 +46,8 @@ That is the whole game in one sentence, and it is what every dream must preserve
 ### 2. Input: the four laws
 
 1. **Keyboard is locked to the game.** `WASD` + `F` for player one, `IJKL` + `H` for player two (splitscreen, later). The right mouse button and its context menu are disabled so no browser popup can interrupt a run. Nothing in the game requires a mouse.
-2. **Touch is first-class, and detected, not assumed.** On launch, if a touchscreen is detected, the game *asks* whether to switch to touch mode, offering a latency calibration check. If the player continues with touch, it then tells them plainly: *swipe or tap to play*. Touch is never a degraded fallback — the tap targets and swipes must be as accurate as a keypress.
-3. **The input mode is a setting, not a guess.** Touch, `WASD`+`F`, `IJKL`+`H` (and arrows as a convenience) are switchable from Settings at any time, including mid-battle, without a reload. Every on-screen affordance — key labels, the target-lock button, hints — follows the chosen mode rather than the hardware.
+2. **Touch is first-class, and detected, not assumed.** A coarse-pointer device (phone or tablet) offers touch and a latency calibration check; a touchscreen laptop keeps its keyboard as the default and can choose touch in Settings. Once touch is chosen, it tells the player plainly: *swipe or tap to play*. Touch is never a degraded fallback — the tap targets and swipes must be as accurate as a keypress, and the keyboard stays live as a fallback.
+3. **The input mode is a setting, not a guess.** Touch, `WASD`+`F`, `IJKL`+`H` (and arrows as a convenience) are switchable from Settings at any time, including mid-battle, without a reload. Every on-screen affordance — key labels, the target-lock button, hints — follows the chosen mode rather than the hardware. The target-lock button is present in every mode, not just touch.
 4. **One clock.** Timing comes from the audio clock, never from frame timing. A dropped frame must never desynchronise the chart from the music or change a judgment.
 
 Optional aids: a per-player timing offset (in ms), and pause (`Escape`), mute (`M`), and breathing input on `Enter`.
@@ -57,10 +57,10 @@ Optional aids: a per-player timing offset (in ms), and pause (`Escape`), mute (`
 ### 3. Flow, screen by screen
 
 **A. Main Menu — the sleeping state.**
-A person sleeping, slightly grey-tinted, calm. Dream orbs drift in slow random motion above them, each an unread dream. Bottom-left, stacked casually: **Lucid Synthesize** (the start button), Tutorial, Settings, Credits. Nothing else competes for attention; the menu should feel like the moment before sleep.
+A person sleeping, slightly grey-tinted, calm. Dream orbs drift in slow random motion above them, each an unread dream. Bottom-left, stacked casually: **Synthesize Lucid Energy** (the start button), Tutorial, Settings, Credits. Nothing else competes for attention; the menu should feel like the moment before sleep.
 
 **B. Lucid Selector — the dreams align.**
-Pressing *Lucid Synthesize* does not jump to a list. The screen says, in effect, that you have entered lucid dreaming, and the drifting orbs **align into a structured revolving carousel** above the sleeper. The carousel can be browsed by swipe or by click; each dream shows its **difficulty, music genre and calmness** so the choice is informed, not blind. A lucid **map** is visible here — the world route, the enemies beaten and the vague shadows of those not yet beaten — so the selector reads as a place, not a menu. Clicking a dream zooms the camera into it (a real transition, not a cut) and the battle begins.
+Pressing *Synthesize Lucid Energy* does not jump to a list. The screen says, in effect, that you have entered lucid dreaming, and the drifting orbs **align into a structured revolving carousel** above the sleeper. The carousel can be browsed by swipe or by click; each dream shows its **difficulty, music genre and calmness** so the choice is informed, not blind. A lucid **map** is visible here — the world route, the enemies beaten and the vague shadows of those not yet beaten — so the selector reads as a place, not a menu. Clicking a dream zooms the camera into it (a real transition, not a cut) and the battle begins.
 
 **C. Battle.**
 The dream's arena. The enemy moves, telegraphs, and throws directional beats. The player blocks and attacks on the beat. Lucid Energy drains on failure. See §4.
@@ -78,12 +78,12 @@ Victory or waking: accuracy, best combo, grade and stars, and what was earned. T
 
 ### 4. The rhythm engine (the part that must never be faked)
 
-**Beats and approach circles.** A beat is spawned for one of four lanes (Up / Down / Left / Right) at an authored time. While it travels, an outer ring shrinks toward the note's target ring and closes exactly on the beat. The **shrink speed encodes the attack's power**: a very fast, very powerful attack has a ring that closes much faster, so hitting it is legitimately harder; in the early levels this must be gentle. The shape and sound of the note vary by dream, but the shrink-to-target grammar does not.
+**Beats and approach circles.** A beat is spawned for one of four lanes (Up / Down / Left / Right) at an authored time. While it travels, an outer ring shrinks toward the note's target ring and closes exactly on the beat. The **shrink speed encodes the attack's power**: a very fast, very powerful attack has a ring that closes much faster, so hitting it is legitimately harder; in the early levels this must be gentle. The beat itself is a **circle** — near-white with a dark rim — so its edge is the edge the player judges. Do not stretch it into a bar, a blade or a spinning arrow; that was tried and made the timing unreadable. The sound varies by dream, but the circle-to-target grammar does not.
 
 **Answering.** The player presses (or swipes/taps) the lane the note came from. Correct lane and correct time = hit. Correct lane, wrong time = miss. Wrong lane = a ghost answer that costs them.
 
-**Judgment windows** (the shipped slice's values, keep them unless you have a reason):
-±55 ms **Perfect**, ±110 ms **Good**, ±165 ms **Nice**, auto-miss at **+190 ms**. Never widen a window to hide an input bug, and never judge a note outside a window.
+**Judgment windows** (base values; the shipped slice scales them by rank):
+±60 ms **Perfect**, ±120 ms **Good**, ±180 ms **Nice**, auto-miss at **+205 ms**. `Chart.windowScaleFor(tier)` multiplies every window and the catch radius: F− 1.25 (≈±75/150/225), F 1.1, F+ 1.0, higher ranks tighter. A splinter or lackey note can widen its own beat further. These are a deliberate first-clear allowance; widen them only as a balance decision, never to hide an input bug, and never judge a note outside a window.
 
 **Two combat phases, alternating.** Beats arrive in authored *phrases*, not endless random spray:
 - **Defense phase** — the enemy attacks; the player blocks on the beat. Landing blocks charges the defense/mana bars. Mistimed or wrong-lane blocks are reported as **"insufficient mana"** / **"insufficient defense-charge"** and increase the damage actually taken. A fully charged defense means the incoming spell is absorbed cleanly.
@@ -134,7 +134,7 @@ The first dream is the fantasy RPG, and it is the template every later dream wil
 - Depth: fog rolling across the arena floor, sparks rising from the ground on heavy beats, rim light on the silhouettes of both fighters.
 - **High-mobility enemies:** they dash, blink-step, vault off pillars and circle the arena in time with the song, telegraphing each lane by moving toward it. Rank changes their motion as much as their model: F-rank slimes move clumsily with jagged shadows, S-rank vampires leave phantom afterimages and floating debris.
 
-**The roster, in order.** Only the first three are in scope for the first build; the rest exist so the systems are designed to hold them.
+**The roster, in order.** Only the first **ten** authored ranks are in scope for the current build; the rest exist so the systems are designed to hold them. **Current authored roster (v0.2.0):** Sir Gloop, Skarn's Pack, the Bone Choir, the Bell Widow, the Iron Verger, the Mirror Knight, the Briar Stag, the Lantern Wraith, the Drowned Duchess and the Last Oath — see `js/enemies.js` and the README. The original twenty-archetype wishlist below is the inspiration for the remaining ten, not a promise that every name ships unchanged.
 
 1. **Slime** — mindless gel; splits at half health, and again at a quarter.
 2. **Goblin** — weak, cowardly, arrives in groups of three with underlings, occasionally attacking fast to catch you off guard.
@@ -161,9 +161,9 @@ The first dream is the fantasy RPG, and it is the template every later dream wil
 
 ### 7. What the previous build already proves (use it as the example)
 
-`slice/` is a complete, playable Step 1 and it is your reference for *how* to build the rest. It is plain classic `<script>` files and one stylesheet: no framework, no bundler, no packages, no asset files, no network calls. Run it with `cd slice && bun tools/serve.js` and open `http://127.0.0.1:4173/`.
+`slice/` is a complete, playable vertical slice and it is your reference for *how* to build the rest. It is plain classic `<script>` files and one stylesheet: no framework, no bundler, no packages, no asset files, no network calls. Run it with `cd slice && bun tools/serve.js` and open `http://127.0.0.1:4173/`.
 
-It implements exactly the Step 1 scope, and nothing beyond it:
+It implements the Step 1 foundation plus the ten-rank Dark Knight route (Enemies I–X), the armoury and the lucid map, and nothing beyond that:
 
 1. Main menu → revolving dream selector, including the lucid map panel.
 2. A real four-lane rhythm engine with shrinking approach circles, authored chart, audio-clock timing, judgment windows, defense and attack phases, Lucid Energy.
@@ -174,7 +174,7 @@ Concrete details worth copying rather than reinventing:
 - **Judgment:** `slice/js/chart.js` owns the chart and the windows; `slice/js/battle.js` owns input, judgment, damage, splits and the win/lose transition.
 - **One clock:** `audio.now()` is `ctx.currentTime`; the playhead is that clock plus the player's offset. Never mix in `performance.now()` while an audio context exists — scheduled beats land minutes in the future when you do.
 - **Input:** every mode lives once in `INPUT_MODES` (`slice/js/util.js`); `battle.js` rebuilds its key maps from it, `ui.js` drives labels, the lock button and hints. Keys arrive as physical `e.code`, lowercased, so layouts don't break it. Add a mode there, never in the battle file.
-- **Balance that was tuned by scripted play, not by feel:** `BOSS_HP` 1400, splinter HP `[200, 150]`, boss shield `0.8` damage-taken while splinters live, miss costs `{defense 5, attack 4, unguarded 3}`. A player hitting only "Good" clears it; a ~35 %-accuracy player still fails and reaches breathing. Those are the two cases to re-run if you touch the numbers.
+- **Balance that was tuned by scripted play, not by feel:** Sir Gloop has 900 HP, splinter HP `[160, 120]`, and keeps 80% of incoming damage while splinters live; miss costs are `{defense 4, attack 3, unguarded 2}`. Its chart is one lane at a time at every tier, and each split adds late splinter beats with a wider circle. A player hitting only "Good" clears it 20/20; a 50%-accuracy player wins 10/20 and otherwise reaches breathing. Those are the two cases to re-run if you touch the numbers.
 - **Breathing:** 3 s inhale / 1.5 s hold / 3 s exhale, three cycles, forgiving window, single-cycle reset on a break, low-pass filter that opens per cycle.
 - **Device smoothness:** `U.QUALITY_LEVELS` is the single source for DPR cap, ember density and particle scale; `App.autoDrops` may step quality down (never up, never over a manual pick); gradients are cached per lane and `shadowBlur` is set once per batch; a hidden tab pauses the battle instead of letting the clock run ahead.
 - **Audio:** everything is synthesised live. Each lane has its own weapon voice, hits add slash/impact, the Lucent Wave has a fireball voice, and music is scheduled from the audio clock with a look-ahead guard. Nothing is a sample file.
@@ -188,10 +188,10 @@ Follow its verification habit too: no test suite exists, so changes are proven i
 
 Build on `slice/`. Do not start a new project, do not add a second architecture, and do not port to a framework.
 
-- **Keep Step 1 working** exactly as it does now: menu, selector with map, four-lane engine, Split Slime, breathing recovery, results.
-- **Add only what you are asked to add.** Natural next steps, in the order they make sense: Enemy II (Goblins, grouped, with lackeys and fast ambush beats), the armor/inventory screen and the first gear drops, defense-charge vs mana made visible, then a second dream with its own palette, note shapes and failure expression.
+- **Keep the slice working** exactly as it does now: menu, selector with map, four-lane engine, Split Slime, Enemy II/III route fights, breathing recovery, results.
+- **Add only what you are asked to add.** The slice already includes ten route fights, the armoury and its gear drops, and the first dream's combat systems. Natural next steps are a second dream with its own palette, note shapes and failure expression, then the second ten enemies and the planned splitscreen.
 - **Do not add** accounts, a backend, a database, analytics, a bundler, TypeScript, npm packages, remote fonts, or asset downloads. No build step. It must still run from a static folder.
-- **Splitscreen for two players** (`WASD`+`F` and `IJKL`+`H`) is planned but not Step 1: design new systems so per-player state is separable (energy, combo, offset, lane colours) instead of reaching into globals, but do not build the mode until asked.
+- **Splitscreen for two players** (`WASD`+`F` and `IJKL`+`H`) is planned but not in this slice: design new systems so per-player state is separable (energy, combo, offset, lane colours) instead of reaching into globals, but do not build the mode until asked.
 
 ---
 
