@@ -437,7 +437,7 @@
     var routeBlurb = document.getElementById('dc-route-blurb');
     if (routeBlurb) routeBlurb.textContent = enc ? enc.routeBlurb : '';
     set(document.getElementById('dc-desc'), d.desc);
-    set(document.getElementById('dc-bpm'), d.bpm + ' BPM');
+    set(document.getElementById('dc-bpm'), (enc && enc.bpm ? enc.bpm : d.bpm) + ' BPM');
     set(document.getElementById('dc-genre'), d.genre);
     var calm = document.getElementById('dc-calm');
     if (calm) {

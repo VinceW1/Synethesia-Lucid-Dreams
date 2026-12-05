@@ -4,7 +4,7 @@
 
 A browser rhythm-fantasy RPG about falling into the dreams of a sleeping knight, learning the music of the things that broke him, and waking up with a piece of the dream still in your hands. Every enemy is a song. Every song is a fight. Every fight is a memory you were not supposed to hear.
 
-- **Play it now:** [`slice/index.html`](slice/index.html) — the whole of *Dream 01: Dark Knight Fantasy*, ten ranks deep
+- **Play it now:** download or clone this repository and serve [`slice/index.html`](slice/index.html) with any static server (see [Running it](#running-it)) — the whole of *Dream 01: Dark Knight Fantasy*, ten ranks deep
 - **Built with:** HTML5 Canvas, vanilla JavaScript and Web Audio. No build step, no frameworks, no packages, no image or audio files. Every picture is drawn in code; every note is synthesised live.
 - **The dream ahead:** *Harvest & Hearth* (farm + cooking), *The Quiet Choir*, *The Open Window*, and ten more enemies waiting beyond the first ten.
 
@@ -46,14 +46,26 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 
 **Every version gets an entry here before it is tagged and pushed.** Newest first. Each entry says exactly what changed, so you can decide whether an older version was better. Rollback steps are [below](#going-back-to-an-older-version).
 
-### v0.2.0 — The Tenfold Road *(current)*
+### v0.2.1 — The Gentle Opening & Touch Pulse *(current)*
+
+*The first three ranks stop hazing new dreamers, and the touch test finally shows its heartbeat.*
+
+- **Touch calibration pulses (issue #4).** The test no longer waits on `requestAnimationFrame`: it runs on a timer, starts its first pulse after 0.9 s at 84 BPM, flashes a bright ring and core for 320 ms, and advances on a timer instead of freezing silently when a background tab throttles. The first pulse is now a live, tappable beat rather than a skipped index.
+- **Touch mode is playable (issue #3).** The battle **LOCK** control is 96 px on touch screens (84 px on phones), the Settings input-mode buttons are 44 px tall, and the calibration ✕ has a 44 px target. WASD + F stays live in every mode.
+- **The opening is gentler (issue #2).** F−/F/F+ windows widen to ×1.35 / ×1.2 / ×1.08; Sir Gloop drops to 108 BPM and 800 HP; Skarn's Pack to 116 BPM, 1,350 HP and 270-HP guards; the Bone Choir to 112 BPM and 1,400 HP. On tiers 0–2, a missed beat costs 35 % less Lucid Energy. Enemy II's whole fight is now chord-free: F introduces fast pairs, not two-hand chords. The Bone Choir's F+ chart also leaves one hand free more often, so its chord pressure now sits below the Bell Widow's.
+- **The Drowned Duchess eases the undertow.** Her court used to answer nearly every phrase with a chord. Single-lane answers now break up the diagonal pairs, so less than half her chart asks for two fingers and the fight sits below the Bell Widow's chord pressure, not on top of it.
+- **Split splinters own their throws.** Gloop's splinters now start their dashed telegraph at the small body that threw the beat, and every lane of a minion chord stays on that same caster. When a splinter dies, its phrase passes to a living hand; when the last one dies, the phrase reads as the core's again.
+- **Boss paint is cached.** The seven new silhouettes reuse their gradients until the canvas resizes or the boss's mass changes. The Lantern Wraith's victory fade no longer allocates a fresh gradient on every frame.
+- **The wall stays the wall.** C− through the planned Enemy XX keep their tighter windows, denser charts and full miss costs. The ten-more roadmap is unchanged.
+
+### v0.2.0 — The Tenfold Road
 
 *The first ten enemies of the fantasy dream are playable, and the ring learns to keep two hands free.*
 
 **The roster**
 - **Ten playable enemies**, ranked **F− → C−**: Sir Gloop, Skarn's Pack, the Bone Choir, the Bell Widow, the Iron Verger, the Mirror Knight, the Briar Stag, the Lantern Wraith, the Drowned Duchess and the Last Oath.
 - **Seven new fights**, each with a different authored attack pattern instead of a re-skin: **The Web** (mirrored pairs), **The Toll** (same-lane double strikes), **The Reflection** (a phrase played forward, then backward), **The Pounce** (three-step bursts), **The Drift** (off-beat syncopation), **The Undertow** (diagonal chords) and **The Last Oath** (every earlier lesson, combined).
-- **Difficulty ramps across the road**, not just inside a fight: rank windows tighten from F− to C−, BPM rises from 112 to 150, boss HP from 900 to 3,800, and guards from none to two 620-HP Oathbound. The true wall is still ahead: **ten more enemies are planned for later updates, and Enemy XX is the one the whole game is building toward.**
+- **Difficulty ramps across the road**, not just inside a fight: rank windows tighten from F− to C−, BPM spans 104–150, boss HP from 900 to 3,800, and guards from none to two 620-HP Oathbound. The true wall is still ahead: **ten more enemies are planned for later updates, and Enemy XX is the one the whole game is building toward.**
 - **New guard casts**: widowlings, bellows, reflections, thornlings, motes, handmaidens and Oathbound. Every one throws its own beats, is targetable from the rail, and shields its keeper until broken.
 
 **The two-note law**

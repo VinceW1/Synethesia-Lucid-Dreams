@@ -393,30 +393,25 @@
     }
   };
 
-  /* Where a strike physically begins. For the slime it is the core; for the
-     pack it is the goblin that is currently throwing the beat. */
+  /* Where a strike physically begins. The boss throws from its core; a pack
+     goblin from its pose; a Gloop splinter from its own small body. */
   BattleScene.prototype.telegraphOrigin = function (note, now) {
     if (!this._telOrigin) this._telOrigin = { x: 0, y: 0 };
-    if (!this.enc.lackeys || !this.enc.lackeys.length) {
+    var actor = this.actorForNote(note);
+    if (!actor || actor.id === 'boss') {
       this._telOrigin.x = this.geom.cx;
       this._telOrigin.y = this.geom.cy;
       return this._telOrigin;
     }
-    var actor = this.actorForNote(note);
     if (this.model === 'goblin') {
       var pose = this.goblinPose(actor, now);
       this._telOrigin.x = pose.x;
       this._telOrigin.y = pose.y - pose.r * .22;
       return this._telOrigin;
     }
-    if (actor && actor.id !== 'boss') {
-      var live = this.actorPositions[actor.id] || this.minionPos(actor);
-      this._telOrigin.x = live.x;
-      this._telOrigin.y = live.y - (live.r || this.geom.bossR * .43) * .2;
-    } else {
-      this._telOrigin.x = this.geom.cx;
-      this._telOrigin.y = this.geom.cy;
-    }
+    var live = this.actorPositions[actor.id] || this.minionPos(actor);
+    this._telOrigin.x = live.x;
+    this._telOrigin.y = live.y - (live.r || this.geom.bossR * .43) * .2;
     return this._telOrigin;
   };
 
@@ -1008,27 +1003,31 @@
       g.globalAlpha = .55 + near * .35;
       g.drawImage(this._noteGlow[n.lane], -size * 3.1, -size * 3.1, size * 6.2, size * 6.2);
       g.restore();
-      g.fillStyle = 'rgba(255,248,232,.97)';
+      /* The underling is not a white boss note with a blue frame: it is a
+         dark, hollow diamond, read as a colder hand before it reaches the
+         ring. The boss keeps the warm filled circle. */
+      g.fillStyle = under ? 'rgba(6,18,27,.92)' : 'rgba(255,248,232,.97)';
       g.beginPath();
       g.arc(0, 0, size, 0, TAU);
       g.fill();
-      /* the dark rim is what makes a white note legible on a bright ring */
-      g.strokeStyle = 'rgba(6,8,14,.9)';
-      g.lineWidth = n.ambush ? 2.6 : 1.9;
+      g.strokeStyle = under ? 'rgba(159,232,255,.95)' : 'rgba(6,8,14,.9)';
+      g.lineWidth = under ? 2.2 : (n.ambush ? 2.6 : 1.9);
       g.stroke();
-      g.strokeStyle = U.rgba(edge, .95);
-      g.lineWidth = n.ambush ? 1.6 : 1.1;
-      g.stroke();
-      /* A small off-centre core and highlight keep the circle from reading
-         as a flat dot, without turning it into a direction glyph. */
-      g.fillStyle = U.rgba(under ? '#9fe8ff' : lane.color, under ? .72 : .5);
-      g.beginPath();
-      g.arc(-size * .1, -size * .12, size * .34, 0, TAU);
-      g.fill();
-      g.fillStyle = 'rgba(255,255,255,.72)';
-      g.beginPath();
-      g.arc(-size * .24, -size * .3, size * .15, 0, TAU);
-      g.fill();
+      if (!under) {
+        g.strokeStyle = U.rgba(edge, .95);
+        g.lineWidth = n.ambush ? 1.6 : 1.1;
+        g.stroke();
+        /* A small off-centre core and highlight keep the circle from reading
+           as a flat dot, without turning it into a direction glyph. */
+        g.fillStyle = U.rgba(lane.color, .5);
+        g.beginPath();
+        g.arc(-size * .1, -size * .12, size * .34, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,.72)';
+        g.beginPath();
+        g.arc(-size * .24, -size * .3, size * .15, 0, TAU);
+        g.fill();
+      }
       /* An underling throw is a cold hollow diamond. The big enemy's beat is
          the warm white circle; the shape says which hand is attacking before
          the note even reaches the ring. */
@@ -1052,7 +1051,7 @@
       }
       /* accent and ambush are still rings, never spinning stars */
       if (n.accent) {
-        g.strokeStyle = U.rgba(lane.color, .5);
+        g.strokeStyle = U.rgba(under ? '#9fe8ff' : lane.color, .5);
         g.lineWidth = 1.2;
         g.beginPath(); g.arc(0, 0, size * 1.32, 0, TAU); g.stroke();
       }

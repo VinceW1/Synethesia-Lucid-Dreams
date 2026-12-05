@@ -53,8 +53,8 @@
   /* Fallback values for Enemy I. The live numbers are in `enemies.js`; these
      must match it so a missing encounter can never silently harden the first
      fight. Tuned to be clearable by a first-time player. */
-  var BOSS_HP = 900;
-  var MINION_HP = [160, 120];          /* split I, split II */
+  var BOSS_HP = 800;
+  var MINION_HP = [140, 100];          /* split I, split II */
   var BOSS_SHIELD = .8;                /* damage kept while splinters live */
   /* A missed beat should sting and teach, not erase a run. The unguarded hit
      is still the expensive one; a broken block with Ward banked is cheaper. */
@@ -87,6 +87,10 @@
     /* Easier ranks open the ring wider; every window and catch radius below
        reads this, so the difficulty ladder is one number, not five. */
     this.windowScale = Chart.windowScaleFor ? Chart.windowScaleFor(this.enc.tier) : 1;
+    /* The first three ranks are the tutorial road, not the wall. A missed
+       beat still stings, but it costs roughly a third less energy there, so
+       one shaky phrase cannot end a first run. */
+    this.energyScale = (this.enc.tier || 0) <= 2 ? .65 : 1;
     this.boss = {
       id: 'boss',
       name: this.enc.bossName || this.enc.name || 'Sir Gloop',
@@ -354,8 +358,10 @@
         source: n.source || ((n.who || 0) > 0 ? 'minion' : 'boss'),
         chord: !!n.chord, chordId: n.chordId || null, chordMate: n.chordMate || null,
         chordSize: n.chordSize || 1,
-        /* A lackey's beat is a bigger, softer circle than the chief's. */
-        forgive: n.forgive || ((n.who || 0) > 0 ? 1.12 : 1),
+        /* `source` is the single owner marker; `who` only selects which
+           living minion throws it. A lackey's beat is a bigger, softer
+           circle than the chief's. */
+        forgive: n.forgive || (n.source === 'minion' ? 1.12 : 1),
         splinter: !!n.splinter,
         section: n.section, tier: n.tier, noteId: n.noteId,
         time: this.startAt + n.beat * this.spb,
@@ -632,7 +638,7 @@
          overlapping cues. */
       if (this._underlingSfxAt && now - this._underlingSfxAt < .12) continue;
       this._underlingSfxAt = now;
-      this.audio.sfx('underling', { gain: .32, pitch: 1 + (n.who % 3) * .05 });
+      this.audio.sfx('underling', { gain: .32, pitch: 1 + ((n.who || 1) % 3) * .05 });
     }
   };
 
@@ -915,6 +921,7 @@
       energyLoss += 1;
       this.floaters.push({ x: this.geom.cx, y: this.geom.cy + 32, text: 'AMBUSH PAID', color: '#ff9a7a', life: .9, max: .9, size: 9, vy: -14 });
     }
+    if (this.energyScale < 1) energyLoss = Math.ceil(energyLoss * this.energyScale);
     this.energy = Math.max(0, this.energy - energyLoss);
     this.score = Math.max(0, this.score - 25);
     this.checkEnergyState();
@@ -1060,18 +1067,20 @@
   /* A note's authored `who` is re-mapped onto the living pack, so killing a
      lackey changes who throws the beat, never when the beat arrives. */
   BattleScene.prototype.actorForNote = function (note) {
-    if (!this.enc.lackeys || !this.enc.lackeys.length) return this.boss;
+    /* Splinters are minions too. Gating this on enc.lackeys made a Gloop
+       splinter's throw belong to the boss even though the note rendered as a
+       cold diamond. Ask the live field, not the encounter's pack list. */
+    if (!note || note.source !== 'minion') return this.boss;
     var alive = this.aliveMinions();
     if (!alive.length) return this.boss;
-    if (!note || note.who == null || note.who === 0) return this.boss;
-    return alive[(note.who - 1) % alive.length];
+    return alive[((note.who || 1) - 1) % alive.length];
   };
 
   /* A note keeps its authored `who`, but once every guard is dead the boss has
      absorbed the phrase: it should read as a boss beat again, not as a small
      hand that is no longer on the field. */
   BattleScene.prototype.isUnderlingNote = function (note) {
-    return !!(note && note.who > 0 && this.aliveMinions().length > 0);
+    return !!(note && note.source === 'minion' && this.aliveMinions().length > 0);
   };
 
   BattleScene.prototype.targetPosition = function (target) {

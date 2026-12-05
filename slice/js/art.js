@@ -2088,14 +2088,55 @@
 
   function foeStyle(kind) { return FOE_STYLES[kind] || FOE_STYLES.oath; }
 
-  function foeGlow(g, r, style, attack, alpha) {
+  /* The new boss silhouettes are drawn every frame. Their gradients depend on
+     geometry, style colours and canvas size, not on wall-clock time, so cache
+     them instead of allocating a fresh CanvasGradient in every draw. Sway is
+     only a few pixels; a cached local gradient can stay put while the body
+     rocks around it without a visible seam. */
+  var FOE_GRAD_CACHE = {};
+  var FOE_GRAD_COUNT = 0;
+  var FOE_GRAD_CTX = null;
+  function foeGradient(g, key, kind, args, stops) {
+    /* A CanvasGradient belongs to the context that made it. A resize keeps the
+       context but a replacement canvas does not. */
+    if (FOE_GRAD_CTX !== g) {
+      FOE_GRAD_CACHE = {};
+      FOE_GRAD_COUNT = 0;
+      FOE_GRAD_CTX = g;
+    }
+    var size = g.canvas ? g.canvas.width + 'x' + g.canvas.height : '';
+    /* Scale is creation-time state for a CanvasGradient (mass changes when a
+       split dies), so key it; translation is the stable battle stage and is
+       intentionally not keyed, apart from the per-mote key above. */
+    var m = g.getTransform ? g.getTransform() : null;
+    var scale = m ? m.a.toFixed(2) + 'x' + m.d.toFixed(2) : '';
+    var ck = key + '|' + kind + '|' + args.join(',') + '|' +
+      stops.map(function (s) { return s[0] + ':' + s[1]; }).join(';') + '|' + size + '|' + scale;
+    var grad = FOE_GRAD_CACHE[ck];
+    if (!grad) {
+      grad = kind === 'linear'
+        ? g.createLinearGradient(args[0], args[1], args[2], args[3])
+        : g.createRadialGradient(args[0], args[1], args[2], args[3], args[4], args[5]);
+      for (var i = 0; i < stops.length; i++) grad.addColorStop(stops[i][0], stops[i][1]);
+      /* Keep resize/quality experiments bounded; a battle only needs a few. */
+      if (++FOE_GRAD_COUNT > 240) { FOE_GRAD_CACHE = {}; FOE_GRAD_COUNT = 1; }
+      FOE_GRAD_CACHE[ck] = grad;
+    }
+    return grad;
+  }
+
+  function foeGlow(g, r, style, attack) {
     g.save();
     g.globalCompositeOperation = 'lighter';
     var auraR = r * (1.85 + (attack ? .22 : 0));
-    var aura = g.createRadialGradient(0, 0, r * .25, 0, 0, auraR);
-    aura.addColorStop(0, rgba(style.glow, (attack ? .16 : .1) * (alpha == null ? 1 : alpha)));
-    aura.addColorStop(.6, rgba(style.glow, .035));
-    aura.addColorStop(1, rgba(style.glow, 0));
+    /* Keep alpha out of the gradient: the caller's globalAlpha already fades
+       the whole silhouette, and baking it here both missed the cache on every
+       fade frame and squared the fade. */
+    var aura = foeGradient(g, 'foe-aura', 'radial', [0, 0, r * .25, 0, 0, auraR], [
+      [0, rgba(style.glow, attack ? .16 : .1)],
+      [.6, rgba(style.glow, .035)],
+      [1, rgba(style.glow, 0)]
+    ]);
     g.fillStyle = aura;
     g.beginPath(); g.arc(0, 0, auraR, 0, TAU); g.fill();
     g.restore();
@@ -2163,10 +2204,9 @@
     /* abdomen */
     g.save();
     g.translate(sway * .4, r * .22);
-    var ab = g.createRadialGradient(-r * .22, -r * .3, r * .1, 0, 0, r * .82);
-    ab.addColorStop(0, style.accent);
-    ab.addColorStop(.28, style.body);
-    ab.addColorStop(1, style.dark);
+    var ab = foeGradient(g, 'widow-ab', 'radial', [-r * .22, -r * .3, r * .1, 0, 0, r * .82], [
+      [0, style.accent], [.28, style.body], [1, style.dark]
+    ]);
     g.fillStyle = ab;
     g.beginPath(); g.ellipse(0, 0, r * .68, r * .78, 0, 0, TAU); g.fill();
     g.strokeStyle = rgba(style.dark, .8);
@@ -2184,10 +2224,9 @@
 
     /* cephalothorax and crown */
     g.translate(sway, -r * .38);
-    var th = g.createRadialGradient(-r * .12, -r * .14, r * .04, 0, 0, r * .46);
-    th.addColorStop(0, style.accent);
-    th.addColorStop(.55, style.body);
-    th.addColorStop(1, style.dark);
+    var th = foeGradient(g, 'widow-th', 'radial', [-r * .12, -r * .14, r * .04, 0, 0, r * .46], [
+      [0, style.accent], [.55, style.body], [1, style.dark]
+    ]);
     g.fillStyle = th;
     g.beginPath(); g.ellipse(0, 0, r * .4, r * .34, 0, 0, TAU); g.fill();
     g.save();
@@ -2227,11 +2266,9 @@
     g.restore();
 
     /* bell body */
-    var bell = g.createLinearGradient(-r * .4, -r * .6, r * .5, r * .9);
-    bell.addColorStop(0, style.accent);
-    bell.addColorStop(.3, style.body);
-    bell.addColorStop(.72, style.dark);
-    bell.addColorStop(1, '#0c0b09');
+    var bell = foeGradient(g, 'verger-bell', 'linear', [-r * .4, -r * .6, r * .5, r * .9], [
+      [0, style.accent], [.3, style.body], [.72, style.dark], [1, '#0c0b09']
+    ]);
     g.fillStyle = bell;
     g.beginPath();
     g.moveTo(-r * .38, -r * .44);
@@ -2294,11 +2331,9 @@
     g.closePath(); g.fill();
 
     /* split plate */
-    var plate = g.createLinearGradient(-r * .3, 0, r * .35, r * .5);
-    plate.addColorStop(0, style.body);
-    plate.addColorStop(.49, style.dark);
-    plate.addColorStop(.51, style.accent);
-    plate.addColorStop(1, '#eaf8ff');
+    var plate = foeGradient(g, 'mirror-plate', 'linear', [-r * .3, 0, r * .35, r * .5], [
+      [0, style.body], [.49, style.dark], [.51, style.accent], [1, '#eaf8ff']
+    ]);
     g.fillStyle = plate;
     g.beginPath();
     g.moveTo(-r * .3, -r * .22);
@@ -2312,10 +2347,9 @@
     g.beginPath(); g.moveTo(0, -r * .2); g.lineTo(0, r * .66); g.stroke();
 
     /* helm */
-    var helm = g.createLinearGradient(-r * .24, -r * .86, r * .24, -r * .38);
-    helm.addColorStop(0, style.accent);
-    helm.addColorStop(.5, style.body);
-    helm.addColorStop(1, style.dark);
+    var helm = foeGradient(g, 'mirror-helm', 'linear', [-r * .24, -r * .86, r * .24, -r * .38], [
+      [0, style.accent], [.5, style.body], [1, style.dark]
+    ]);
     g.fillStyle = helm;
     g.beginPath();
     g.moveTo(-r * .24, -r * .66);
@@ -2371,10 +2405,9 @@
       }
     }
     /* body */
-    var body = g.createLinearGradient(-r * .3, -r * .1, r * .2, r * .5);
-    body.addColorStop(0, style.body);
-    body.addColorStop(.7, style.dark);
-    body.addColorStop(1, '#0c100a');
+    var body = foeGradient(g, 'stag-body', 'linear', [-r * .3, -r * .1, r * .2, r * .5], [
+      [0, style.body], [.7, style.dark], [1, '#0c100a']
+    ]);
     g.fillStyle = body;
     g.beginPath(); g.ellipse(0, r * .3, r * .48, r * .34, -.06, 0, TAU); g.fill();
     /* back thorns */
@@ -2390,9 +2423,9 @@
     g.strokeStyle = style.body;
     g.lineWidth = r * .22;
     g.beginPath(); g.moveTo(r * .28, r * .18); g.quadraticCurveTo(r * .5, -r * .1, r * .46, -r * .4); g.stroke();
-    var head = g.createLinearGradient(r * .2, -r * .6, r * .6, -r * .2);
-    head.addColorStop(0, style.accent);
-    head.addColorStop(1, style.dark);
+    var head = foeGradient(g, 'stag-head', 'linear', [r * .2, -r * .6, r * .6, -r * .2], [
+      [0, style.accent], [1, style.dark]
+    ]);
     g.fillStyle = head;
     g.beginPath(); g.ellipse(r * .46, -r * .46, r * .22, r * .13, -.35, 0, TAU); g.fill();
     /* antlers */
@@ -2436,10 +2469,9 @@
     /* trailing robe */
     g.save();
     g.translate(sway, 0);
-    var robe = g.createLinearGradient(0, -r * .6, 0, r * 1.1);
-    robe.addColorStop(0, style.body);
-    robe.addColorStop(.55, style.dark);
-    robe.addColorStop(1, 'rgba(5,14,16,0)');
+    var robe = foeGradient(g, 'wraith-robe', 'linear', [0, -r * .6, 0, r * 1.1], [
+      [0, style.body], [.55, style.dark], [1, 'rgba(5,14,16,0)']
+    ]);
     g.fillStyle = robe;
     g.beginPath();
     g.moveTo(-r * .34, -r * .5);
@@ -2468,10 +2500,9 @@
     /* lantern */
     g.save();
     g.globalCompositeOperation = 'lighter';
-    var lg = g.createRadialGradient(0, r * .2, 0, 0, r * .2, r * .55);
-    lg.addColorStop(0, rgba(style.eye, .55));
-    lg.addColorStop(.35, rgba(style.glow, .2));
-    lg.addColorStop(1, rgba(style.glow, 0));
+    var lg = foeGradient(g, 'wraith-lantern', 'radial', [0, r * .2, 0, 0, r * .2, r * .55], [
+      [0, rgba(style.eye, .55)], [.35, rgba(style.glow, .2)], [1, rgba(style.glow, 0)]
+    ]);
     g.fillStyle = lg;
     g.beginPath(); g.arc(0, r * .2, r * .55, 0, TAU); g.fill();
     g.restore();
@@ -2503,10 +2534,9 @@
   function drawDuchess(g, r, t, style, attack) {
     var sway = Math.sin(t * .9) * r * .03;
     /* gown */
-    var gown = g.createLinearGradient(0, -r * .2, 0, r * 1.1);
-    gown.addColorStop(0, style.body);
-    gown.addColorStop(.55, style.dark);
-    gown.addColorStop(1, '#081720');
+    var gown = foeGradient(g, 'duchess-gown', 'linear', [0, -r * .2, 0, r * 1.1], [
+      [0, style.body], [.55, style.dark], [1, '#081720']
+    ]);
     g.fillStyle = gown;
     g.beginPath();
     g.moveTo(-r * .3, -r * .2);
@@ -2602,10 +2632,9 @@
     g.beginPath(); g.moveTo(-r * .14, r * .4); g.lineTo(-r * .18, r * .9); g.stroke();
     g.beginPath(); g.moveTo(r * .14, r * .4); g.lineTo(r * .18, r * .9); g.stroke();
     /* torso */
-    var plate = g.createLinearGradient(-r * .32, -r * .3, r * .28, r * .5);
-    plate.addColorStop(0, style.accent);
-    plate.addColorStop(.32, style.body);
-    plate.addColorStop(1, style.dark);
+    var plate = foeGradient(g, 'oath-plate', 'linear', [-r * .32, -r * .3, r * .28, r * .5], [
+      [0, style.accent], [.32, style.body], [1, style.dark]
+    ]);
     g.fillStyle = plate;
     g.beginPath();
     g.moveTo(-r * .3, -r * .22);
@@ -2635,10 +2664,9 @@
     g.beginPath(); g.moveTo(0, r * .78); g.lineTo(-r * .07, r * .88); g.lineTo(r * .07, r * .88); g.closePath(); g.stroke();
     g.restore();
     /* helm */
-    var helm = g.createLinearGradient(0, -r * .9, 0, -r * .4);
-    helm.addColorStop(0, style.accent);
-    helm.addColorStop(.55, style.body);
-    helm.addColorStop(1, style.dark);
+    var helm = foeGradient(g, 'oath-helm', 'linear', [0, -r * .9, 0, -r * .4], [
+      [0, style.accent], [.55, style.body], [1, style.dark]
+    ]);
     g.fillStyle = helm;
     g.beginPath();
     g.moveTo(-r * .22, -r * .64);
@@ -2687,7 +2715,7 @@
     g.translate(x, y + bob);
     g.fillStyle = 'rgba(0,0,0,.38)';
     g.beginPath(); g.ellipse(0, r * .92, r * .72, r * .14, 0, 0, TAU); g.fill();
-    foeGlow(g, r, style, attack, alpha);
+    foeGlow(g, r, style, attack);
     g.save();
     g.scale(mass * (1 + hurt * .05), mass * (1 - hurt * .04));
     if (kind === 'widow') drawWidow(g, r, t, style, attack);
@@ -2796,10 +2824,12 @@
     } else if (kind === 'mote') {
       g.save();
       g.globalCompositeOperation = 'lighter';
-      var mg = g.createRadialGradient(0, 0, 0, 0, 0, r * .7);
-      mg.addColorStop(0, rgba(style.eye, .8));
-      mg.addColorStop(.4, rgba(style.glow, .3));
-      mg.addColorStop(1, rgba(style.glow, 0));
+      /* Two motes share a kind but not a screen position; keep their cached
+         glows distinct. */
+      var mm = g.getTransform ? g.getTransform() : { e: 0, f: 0 };
+      var mg = foeGradient(g, 'mote-glow-' + Math.round(mm.e) + '-' + Math.round(mm.f), 'radial', [0, 0, 0, 0, 0, r * .7], [
+        [0, rgba(style.eye, .8)], [.4, rgba(style.glow, .3)], [1, rgba(style.glow, 0)]
+      ]);
       g.fillStyle = mg;
       g.beginPath(); g.arc(0, 0, r * .7, 0, TAU); g.fill();
       g.restore();

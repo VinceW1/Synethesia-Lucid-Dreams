@@ -527,10 +527,10 @@ body.is-touch .select-hint .hint-touch{display:inline}
 .key-copy span{font-size:7.5px;letter-spacing:.08em;color:var(--muted-2)}
 .touch-lock{display:flex;justify-self:end;align-self:end;margin-bottom:52px;pointer-events:auto}
 .touch-lock-btn{
-  width:80px;height:80px;border-radius:50%;border:1px solid rgba(243,195,127,.35);
+  width:96px;height:96px;border-radius:50%;border:1px solid rgba(243,195,127,.35);
   background:radial-gradient(circle at 40% 32%,rgba(243,195,127,.14),rgba(10,12,20,.7) 65%);
   backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  color:var(--gold-bright);font-size:9px;letter-spacing:.22em;
+  color:var(--gold-bright);font-size:10px;letter-spacing:.22em;
 }
 /* On a pointer device the same control is a compact pill above Pause. */
 body:not(.is-touch) .touch-lock-btn{
@@ -632,7 +632,7 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 .setting-fps{color:rgba(143,224,214,.7);font-variant-numeric:tabular-nums}
 .seg{display:flex;border:1px solid var(--line-soft);border-radius:2px;overflow:hidden;background:rgba(8,10,17,.4);flex-shrink:0}
 .seg button{
-  padding:7px 10px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);
+  min-height:44px;padding:7px 10px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);
   border-left:1px solid var(--line-soft);transition:color .2s,background .2s;
 }
 .seg button:first-child{border-left:0}
@@ -725,12 +725,22 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 /* ── CALIBRATION ────────────────────────────────────────────────────────── */
 .calibrate-panel{width:min(94vw,560px);text-align:center}
 .calibrate-panel .panel-head{text-align:left}
+.calibrate-panel .close-btn{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;font-size:15px}
 .calibrate-panel .panel-copy{max-width:420px;margin:0 auto 14px}
 .calib-pad{
   position:relative;width:clamp(180px,26vh,240px);height:clamp(180px,26vh,240px);margin:8px auto 16px;
   border-radius:50%;border:1px solid rgba(243,195,127,.18);display:grid;place-items:center;
   background:radial-gradient(circle,rgba(243,195,127,.055),transparent 68%);
-  overflow:visible;
+  overflow:visible;cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s;
+}
+.calib-pad.beat{
+  border-color:rgba(243,195,127,.92);
+  box-shadow:0 0 0 1px rgba(243,195,127,.5),0 0 62px rgba(243,195,127,.32),inset 0 0 38px rgba(243,195,127,.1);
+  transform:scale(1.025);
+}
+.calib-pad.beat .calib-core{
+  transform:scale(1.07);background:radial-gradient(circle at 38% 32%,rgba(255,246,222,.3),rgba(52,38,17,.9));
+  box-shadow:0 0 74px rgba(243,195,127,.38);border-color:rgba(255,232,185,.9);
 }
 .calib-rings i{
   position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;
@@ -743,7 +753,7 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
 .calib-core{
   width:46%;height:46%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
   border:1px solid rgba(243,195,127,.42);background:radial-gradient(circle at 38% 32%,rgba(255,238,203,.14),rgba(9,11,19,.85));
-  box-shadow:0 0 50px rgba(243,195,127,.1);transition:.2s;
+  box-shadow:0 0 50px rgba(243,195,127,.1);transition:transform .16s,background .16s,box-shadow .16s,border-color .16s;
 }
 .calib-pad:active .calib-core{transform:scale(.94);background:rgba(243,195,127,.18)}
 .calib-core b{font-family:var(--font-display);font-size:clamp(30px,4vw,42px);line-height:1;color:#f9efdb;font-weight:400}
@@ -879,7 +889,7 @@ body.is-touch .hud-bottom{grid-template-columns:1fr 1fr}
   .center-callout span{font-size:10px}
   .warning{font-size:7px;letter-spacing:.13em;padding:6px 10px;top:27%}
   .lock-line b{font-size:15px}
-  .touch-lock-btn{width:66px;height:66px;font-size:8px}
+  .touch-lock-btn{width:84px;height:84px;font-size:9px}
   .pause-btn{width:34px;height:34px;bottom:clamp(100px,15vh,120px)}
   .hud-bottom{bottom:10px;left:12px;right:12px}
   .potion-msg{font-size:11px}

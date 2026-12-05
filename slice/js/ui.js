@@ -452,15 +452,19 @@
 
   function startCalibration(onDone) {
     audio.unlock();
-    /* A retry must not leave the previous RAF loop alive. */
+    /* A retry must not leave the previous pulse loop or flash timer alive. */
     if (calib) {
       calib.running = false;
-      if (calib.raf) cancelAnimationFrame(calib.raf);
+      if (calib.timer) clearInterval(calib.timer);
+      if (calib.pulseTimer) clearTimeout(calib.pulseTimer);
       if (calib.finishTimer) clearTimeout(calib.finishTimer);
     }
     calib = {
-      start: audio.now() + 1.4,
-      period: 60 / 90,
+      /* One second of lead-in, then six pulses at 84 BPM. The first pulse is
+         live now instead of being skipped, which is what made the old test
+         feel like it had no beats at all. */
+      start: audio.now() + .9,
+      period: 60 / 84,
       taps: [],
       offsets: [],
       count: 0,
@@ -468,7 +472,9 @@
       lastBeat: -1,
       onDone: onDone,
       spread: 0,
-      finishTimer: null
+      finishTimer: null,
+      timer: null,
+      pulseTimer: null
     };
     var pad = els['calib-pad'];
     if (pad) pad.classList.remove('beat');
@@ -481,36 +487,45 @@
     els['btn-calib-retry'].classList.remove('hidden');
     openOverlay('calibrate');
     calibrationLoop();
+    /* Timers keep the test alive when a tab throttles rAF; a background tab
+       still gets a slower metronome rather than a silent, frozen dialog. */
+    calib.timer = setInterval(calibrationLoop, 40);
   }
 
   function calibrationLoop() {
     if (!calib || !calib.running) return;
     var now = audio.now();
     var idx = Math.floor((now - calib.start) / calib.period);
-    if (now < calib.start - .35) {
-      idx = -1;
-    }
-    if (idx !== calib.lastBeat && idx >= 1) {
+    if (now < calib.start - .2) idx = -1;
+    if (idx !== calib.lastBeat && idx >= 0) {
       calib.lastBeat = idx;
       var at = calib.start + idx * calib.period;
-      if (at > now - .1 && at < now + .45) audio.sfx('calibClick', { at: at, gain: .8 });
+      if (at > now - .12 && at < now + .5) audio.sfx('calibClick', { at: at, gain: .8 });
       var pad = els['calib-pad'];
       if (pad) {
+        if (calib.pulseTimer) clearTimeout(calib.pulseTimer);
         pad.classList.remove('beat');
         void pad.offsetWidth;
         pad.classList.add('beat');
+        /* Hold the glow long enough to see on a phone, then clear it so the
+           next pulse visibly re-triggers instead of inheriting an old class. */
+        calib.pulseTimer = setTimeout(function () {
+          if (pad) pad.classList.remove('beat');
+        }, 320);
       }
     }
-    if (calib.count < 6 && idx < 1) els['calib-window'].textContent = 'listen…';
+    if (calib.count < 6) els['calib-window'].textContent = idx < 0 ? 'listen…' : '±0.30 s';
     if (calib.count >= 6 && calib.running) finishCalibration();
-    calib.raf = requestAnimationFrame(calibrationLoop);
   }
 
   function finishCalibration() {
     if (!calib) return;
     calib.running = false;
+    if (calib.timer) { clearInterval(calib.timer); calib.timer = null; }
+    if (calib.pulseTimer) { clearTimeout(calib.pulseTimer); calib.pulseTimer = null; }
     if (calib.finishTimer) { clearTimeout(calib.finishTimer); calib.finishTimer = null; }
-    if (calib.raf) cancelAnimationFrame(calib.raf);
+    var pad = els['calib-pad'];
+    if (pad) pad.classList.remove('beat');
     var offsets = calib.offsets.slice();
     if (!offsets.length) {
       els['calib-result'].textContent = 'No clear taps. Try again with the pulse.';
@@ -542,7 +557,7 @@
     var now = audio.now();
     var raw = (now - calib.start) / calib.period;
     var idx = Math.round(raw);
-    if (idx < 1) return;
+    if (idx < 0) return;
     /* One clean tap per beat: mashing the pad must not fake a calibration. */
     if (calib.taps.indexOf(idx) !== -1) return;
     var at = calib.start + idx * calib.period;
@@ -588,9 +603,12 @@
   }
 
   function closeCalibration() {
-    if (calib && calib.raf) cancelAnimationFrame(calib.raf);
+    if (calib && calib.timer) clearInterval(calib.timer);
+    if (calib && calib.pulseTimer) clearTimeout(calib.pulseTimer);
     if (calib && calib.finishTimer) clearTimeout(calib.finishTimer);
     if (calib) calib.running = false;
+    var pad = els['calib-pad'];
+    if (pad) pad.classList.remove('beat');
     calib = null;
     closeOverlay('calibrate');
   }

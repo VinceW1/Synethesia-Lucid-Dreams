@@ -39,7 +39,7 @@
      narrows it, and the last tiers are the ones the ladder is named for.
      These multiply the windows and the catch radius alike, so what you see
      closing is exactly what you can hit. */
-  var RANK_WINDOW = [1.25, 1.1, 1.0];
+  var RANK_WINDOW = [1.35, 1.2, 1.08];
   function windowScaleFor(tier) {
     var t = isFinite(tier) ? Math.max(0, tier | 0) : 0;
     if (t < RANK_WINDOW.length) return RANK_WINDOW[t];
@@ -91,24 +91,24 @@
     [
       { t: 4, l: 'L', w: 1 }, { t: 5, l: 'R', w: 2 }, { t: 6, l: 'U', w: 0 }, { t: 7, l: 'D', w: 1 },
       { t: 8, l: 'L', w: 2 }, { t: 9, l: 'R', w: 0 }, { t: 10, l: 'U', w: 1 }, { t: 11, l: 'D', w: 2 },
-      { t: 12.5, l: 'UD', w: 0 },
+      { t: 12.5, l: 'U', w: 0 },
       { t: 14, l: 'L', w: 1, ambush: true }, { t: 14.5, l: 'R', w: 1, ambush: true },
       { t: 15.5, l: 'U', w: 0, accent: true }
     ],
     [
       { t: 4, l: 'L', w: 1 }, { t: 4.5, l: 'R', w: 2 }, { t: 5.5, l: 'U', w: 0 }, { t: 6.5, l: 'D', w: 1 },
-      { t: 7, l: 'LR', w: 2 }, { t: 8, l: 'U', w: 0 }, { t: 8.5, l: 'D', w: 1 },
-      { t: 9.5, l: 'L', w: 2 }, { t: 10.5, l: 'R', w: 0 }, { t: 11, l: 'UD', w: 1 },
+      { t: 7, l: 'L', w: 2 }, { t: 8, l: 'U', w: 0 }, { t: 8.5, l: 'D', w: 1 },
+      { t: 9.5, l: 'L', w: 2 }, { t: 10.5, l: 'R', w: 0 }, { t: 11, l: 'D', w: 1 },
       { t: 12.5, l: 'L', w: 2, ambush: true }, { t: 13, l: 'R', w: 2, ambush: true },
-      { t: 14.5, l: 'UD', w: 0 }, { t: 15.5, l: 'R', w: 1, accent: true }
+      { t: 14.5, l: 'U', w: 0 }, { t: 15.5, l: 'R', w: 1, accent: true }
     ],
     [
       { t: 4, l: 'L', w: 1 }, { t: 4.5, l: 'U', w: 2 }, { t: 5, l: 'D', w: 0 }, { t: 5.5, l: 'R', w: 1 },
-      { t: 6, l: 'LD', w: 2 }, { t: 6.5, l: 'RU', w: 0 }, { t: 7.5, l: 'L', w: 1 },
+      { t: 6, l: 'L', w: 2 }, { t: 6.5, l: 'R', w: 0 }, { t: 7.5, l: 'L', w: 1 },
       { t: 8, l: 'R', w: 2, ambush: true }, { t: 8.5, l: 'U', w: 2, ambush: true },
-      { t: 9.5, l: 'D', w: 1 }, { t: 10, l: 'L', w: 0 }, { t: 10.5, l: 'UD', w: 2 },
+      { t: 9.5, l: 'D', w: 1 }, { t: 10, l: 'L', w: 0 }, { t: 10.5, l: 'U', w: 2 },
       { t: 11.5, l: 'R', w: 1, ambush: true }, { t: 12, l: 'L', w: 1, ambush: true },
-      { t: 13, l: 'U', w: 0 }, { t: 13.5, l: 'D', w: 2 }, { t: 14, l: 'LR', w: 1 },
+      { t: 13, l: 'U', w: 0 }, { t: 13.5, l: 'D', w: 2 }, { t: 14, l: 'L', w: 1 },
       { t: 15, l: 'U', w: 0, accent: true }
     ]
   ];
@@ -120,23 +120,23 @@
     [
       { t: 4, l: 'L' }, { t: 4.5, l: 'R' }, { t: 5.5, l: 'U' }, { t: 6, l: 'D' },
       { t: 7, l: 'L' }, { t: 7.5, l: 'R' }, { t: 8.5, l: 'U' }, { t: 9, l: 'D' },
-      { t: 10, l: 'LR' }, { t: 11, l: 'UD' },
+      { t: 10, l: 'L' }, { t: 11, l: 'U' },
       { t: 12.5, l: 'L' }, { t: 13, l: 'R' }, { t: 14, l: 'U' }, { t: 15, l: 'D', accent: true }
     ],
     [
       { t: 4, l: 'U' }, { t: 4.5, l: 'R' }, { t: 5.5, l: 'D' }, { t: 6, l: 'L' },
-      { t: 7, l: 'UR' }, { t: 8, l: 'DL' }, { t: 9, l: 'U' }, { t: 9.5, l: 'R' },
+      { t: 7, l: 'U' }, { t: 8, l: 'D' }, { t: 9, l: 'U' }, { t: 9.5, l: 'R' },
       { t: 10, l: 'D' }, { t: 10.5, l: 'L' },
-      { t: 11.5, l: 'LR' }, { t: 12.5, l: 'UD' },
+      { t: 11.5, l: 'L' }, { t: 12.5, l: 'U' },
       { t: 14, l: 'R' }, { t: 15, l: 'U', accent: true }
     ],
     [
       { t: 4, l: 'D' }, { t: 4.5, l: 'U' }, { t: 5, l: 'R' }, { t: 5.5, l: 'L' },
-      { t: 6.5, l: 'DR' }, { t: 7, l: 'UL' }, { t: 8, l: 'D' }, { t: 8.5, l: 'R' },
+      { t: 6.5, l: 'D' }, { t: 7, l: 'U' }, { t: 8, l: 'D' }, { t: 8.5, l: 'R' },
       { t: 9, l: 'U' }, { t: 9.5, l: 'L' },
-      { t: 10.5, l: 'UD' }, { t: 11, l: 'LR' },
+      { t: 10.5, l: 'U' }, { t: 11, l: 'L' },
       { t: 12, l: 'D' }, { t: 12.5, l: 'R' }, { t: 13.5, l: 'U' }, { t: 14, l: 'L' },
-      { t: 15, l: 'UD', accent: true }
+      { t: 15, l: 'U', accent: true }
     ]
   ];
 
@@ -148,7 +148,7 @@
   var BONE_DEFENSE_PATTERNS = [
     [
       { t: 4, l: 'L' }, { t: 5, l: 'R' }, { t: 6, l: 'U' }, { t: 7, l: 'D' },
-      { t: 8, l: 'LR' }, { t: 9, l: 'U' }, { t: 10, l: 'D' }, { t: 11, l: 'LR' },
+      { t: 8, l: 'LR' }, { t: 9, l: 'U' }, { t: 10, l: 'D' }, { t: 11, l: 'L' },
       { t: 12.5, l: 'U' }, { t: 13.5, l: 'D' }, { t: 14.5, l: 'UD', accent: true }
     ],
     [
@@ -159,8 +159,8 @@
     ],
     [
       { t: 4, l: 'L' }, { t: 4.5, l: 'R' }, { t: 5, l: 'U' }, { t: 5.5, l: 'D' },
-      { t: 6.5, l: 'LR' }, { t: 7, l: 'UD' }, { t: 8, l: 'L' }, { t: 8.5, l: 'R' },
-      { t: 9, l: 'U' }, { t: 9.5, l: 'D' }, { t: 10.5, l: 'LR' }, { t: 11, l: 'UD' },
+      { t: 6.5, l: 'LR' }, { t: 7, l: 'U' }, { t: 8, l: 'L' }, { t: 8.5, l: 'R' },
+      { t: 9, l: 'U' }, { t: 9.5, l: 'D' }, { t: 10.5, l: 'L' }, { t: 11, l: 'U' },
       { t: 12, l: 'L' }, { t: 12.5, l: 'R' }, { t: 13, l: 'U' }, { t: 13.5, l: 'D' },
       { t: 14.5, l: 'LD' }, { t: 15, l: 'RU', accent: true }
     ]
@@ -169,8 +169,8 @@
   var BONE_ATTACK_PATTERNS = [
     [
       { t: 4, l: 'U' }, { t: 4.5, l: 'D' }, { t: 5.5, l: 'L' }, { t: 6, l: 'R' },
-      { t: 7, l: 'UD' }, { t: 8.5, l: 'L' }, { t: 9.5, l: 'R' }, { t: 10.5, l: 'UD' },
-      { t: 11.5, l: 'LR' }, { t: 12.5, l: 'U' }, { t: 13.5, l: 'D' }, { t: 14.5, l: 'LR', accent: true }
+      { t: 7, l: 'UD' }, { t: 8.5, l: 'L' }, { t: 9.5, l: 'R' }, { t: 10.5, l: 'U' },
+      { t: 11.5, l: 'L' }, { t: 12.5, l: 'U' }, { t: 13.5, l: 'D' }, { t: 14.5, l: 'LR', accent: true }
     ],
     [
       { t: 4, l: 'U' }, { t: 4.5, l: 'L' }, { t: 5, l: 'D' }, { t: 5.5, l: 'R' },
@@ -182,8 +182,8 @@
     [
       { t: 4, l: 'D' }, { t: 4.5, l: 'U' }, { t: 5, l: 'R' }, { t: 5.5, l: 'L' },
       { t: 6.5, l: 'DR' }, { t: 7, l: 'UL' }, { t: 7.5, l: 'U' }, { t: 8, l: 'D' },
-      { t: 9, l: 'LR' }, { t: 9.5, l: 'UD' }, { t: 10.5, l: 'R' }, { t: 11, l: 'L' },
-      { t: 12, l: 'U' }, { t: 12.5, l: 'D' }, { t: 13, l: 'LR' }, { t: 14, l: 'UD' },
+      { t: 9, l: 'LR' }, { t: 9.5, l: 'U' }, { t: 10.5, l: 'R' }, { t: 11, l: 'L' },
+      { t: 12, l: 'U' }, { t: 12.5, l: 'D' }, { t: 13, l: 'LR' }, { t: 14, l: 'D' },
       { t: 15, l: 'UL', accent: true }
     ]
   ];
@@ -423,40 +423,40 @@
      chords. Her handmaidens throw the diagonal half of every phrase. */
   var DUCHESS_DEFENSE_PATTERNS = [
     [
-      { t: 4, l: 'UL', w: 1 }, { t: 5.5, l: 'DR', w: 2 }, { t: 7, l: 'UD' },
-      { t: 8.5, l: 'LR' }, { t: 10, l: 'UL', w: 1 }, { t: 11.5, l: 'DR', w: 2 },
-      { t: 13, l: 'UD' }, { t: 14.5, l: 'LR', accent: true }
+      { t: 4, l: 'UL', w: 1 }, { t: 5.5, l: 'D', w: 2 }, { t: 7, l: 'U' },
+      { t: 8.5, l: 'L' }, { t: 10, l: 'U', w: 1 }, { t: 11.5, l: 'DR', w: 2 },
+      { t: 13, l: 'U' }, { t: 14.5, l: 'L', accent: true }
     ],
     [
-      { t: 4, l: 'UL', w: 1 }, { t: 5, l: 'DR', w: 2 }, { t: 6, l: 'UD' },
-      { t: 7.5, l: 'LR', w: 1 }, { t: 8.5, l: 'UL', w: 2 }, { t: 9.5, l: 'DR', w: 1 },
-      { t: 10.5, l: 'UD' }, { t: 11.5, l: 'LR' }, { t: 12.5, l: 'UL', w: 1 },
+      { t: 4, l: 'UL', w: 1 }, { t: 5, l: 'D', w: 2 }, { t: 6, l: 'UD' },
+      { t: 7.5, l: 'L', w: 1 }, { t: 8.5, l: 'L', w: 2 }, { t: 9.5, l: 'R', w: 1 },
+      { t: 10.5, l: 'U' }, { t: 11.5, l: 'L' }, { t: 12.5, l: 'U', w: 1 },
       { t: 13.5, l: 'DR', w: 2 }, { t: 14.5, l: 'UD', accent: true }
     ],
     [
-      { t: 4, l: 'UL', w: 1 }, { t: 4.5, l: 'DR', w: 2 }, { t: 5.5, l: 'UD' },
-      { t: 6.5, l: 'LR', w: 1 }, { t: 7.5, l: 'UL', w: 2 }, { t: 8, l: 'DR', w: 1 },
-      { t: 9, l: 'UD' }, { t: 9.5, l: 'LR', w: 2 }, { t: 10.5, l: 'UL', w: 1 },
-      { t: 11.5, l: 'DR', w: 2 }, { t: 12, l: 'UD' }, { t: 13, l: 'LR' },
-      { t: 13.5, l: 'UL', w: 1 }, { t: 14.5, l: 'DR', w: 2 }, { t: 15, l: 'UD', accent: true }
+      { t: 4, l: 'UL', w: 1 }, { t: 4.5, l: 'D', w: 2 }, { t: 5.5, l: 'UD' },
+      { t: 6.5, l: 'L', w: 1 }, { t: 7.5, l: 'UL', w: 2 }, { t: 8, l: 'R', w: 1 },
+      { t: 9, l: 'U' }, { t: 9.5, l: 'L', w: 2 }, { t: 10.5, l: 'L', w: 1 },
+      { t: 11.5, l: 'D', w: 2 }, { t: 12, l: 'U' }, { t: 13, l: 'L' },
+      { t: 13.5, l: 'L', w: 1 }, { t: 14.5, l: 'D', w: 2 }, { t: 15, l: 'UD', accent: true }
     ]
   ];
 
   var DUCHESS_ATTACK_PATTERNS = [
     [
-      { t: 4, l: 'UL' }, { t: 5.5, l: 'DR' }, { t: 7, l: 'UD' }, { t: 8.5, l: 'LR' },
-      { t: 10, l: 'UL' }, { t: 11.5, l: 'DR' }, { t: 13, l: 'UD' }, { t: 14.5, l: 'LR', accent: true }
+      { t: 4, l: 'UL' }, { t: 5.5, l: 'D' }, { t: 7, l: 'U' }, { t: 8.5, l: 'L' },
+      { t: 10, l: 'L' }, { t: 11.5, l: 'R' }, { t: 13, l: 'U' }, { t: 14.5, l: 'LR', accent: true }
     ],
     [
-      { t: 4, l: 'UL' }, { t: 5, l: 'DR' }, { t: 6, l: 'UD' }, { t: 7, l: 'LR' },
-      { t: 8, l: 'UL' }, { t: 9, l: 'DR' }, { t: 10, l: 'UD' }, { t: 11, l: 'LR' },
-      { t: 12, l: 'UL' }, { t: 13, l: 'DR' }, { t: 14, l: 'UD' }, { t: 15, l: 'LR', accent: true }
+      { t: 4, l: 'UL' }, { t: 5, l: 'D' }, { t: 6, l: 'UD' }, { t: 7, l: 'L' },
+      { t: 8, l: 'L' }, { t: 9, l: 'R' }, { t: 10, l: 'U' }, { t: 11, l: 'L' },
+      { t: 12, l: 'U' }, { t: 13, l: 'D' }, { t: 14, l: 'U' }, { t: 15, l: 'LR', accent: true }
     ],
     [
-      { t: 4, l: 'UL' }, { t: 4.5, l: 'DR' }, { t: 5.5, l: 'UD' }, { t: 6.5, l: 'LR' },
-      { t: 7.5, l: 'UL' }, { t: 8, l: 'DR' }, { t: 9, l: 'UD' }, { t: 9.5, l: 'LR' },
-      { t: 10.5, l: 'UL' }, { t: 11.5, l: 'DR' }, { t: 12.5, l: 'UD' }, { t: 13.5, l: 'LR' },
-      { t: 14.5, l: 'UD' }, { t: 15, l: 'LR', accent: true }
+      { t: 4, l: 'UL' }, { t: 4.5, l: 'D' }, { t: 5.5, l: 'UD' }, { t: 6.5, l: 'L' },
+      { t: 7.5, l: 'UL' }, { t: 8, l: 'R' }, { t: 9, l: 'U' }, { t: 9.5, l: 'L' },
+      { t: 10.5, l: 'L' }, { t: 11.5, l: 'DR' }, { t: 12.5, l: 'U' }, { t: 13.5, l: 'L' },
+      { t: 14.5, l: 'D' }, { t: 15, l: 'LR', accent: true }
     ]
   ];
 
@@ -534,83 +534,65 @@
       defense: DEFENSE_PATTERNS,
       attack: ATTACK_PATTERNS,
       defApproach: DEF_APPROACH,
-      atkApproach: ATK_APPROACH,
-      patternName: 'The Slow Tide',
-      patternHint: 'One lane at a time. Read the ring before you answer it.'
+      atkApproach: ATK_APPROACH
     },
     goblins: {
       defense: GOBLIN_DEFENSE_PATTERNS,
       attack: GOBLIN_ATTACK_PATTERNS,
       defApproach: GOBLIN_DEF_APPROACH,
-      atkApproach: GOBLIN_ATK_APPROACH,
-      patternName: 'Ambush Pairs',
-      patternHint: 'Two fast beats from the same hand. The pack throws the first.'
+      atkApproach: GOBLIN_ATK_APPROACH
     },
     bone: {
       defense: BONE_DEFENSE_PATTERNS,
       attack: BONE_ATTACK_PATTERNS,
       defApproach: BONE_DEF_APPROACH,
-      atkApproach: BONE_ATK_APPROACH,
-      patternName: 'Antiphony',
-      patternHint: 'Two voices answer from opposite sides. Chords share one beat.'
+      atkApproach: BONE_ATK_APPROACH
     },
     widow: {
       defense: WIDOW_DEFENSE_PATTERNS,
       attack: WIDOW_ATTACK_PATTERNS,
       defApproach: WIDOW_DEF_APPROACH,
-      atkApproach: WIDOW_ATK_APPROACH,
-      patternName: 'The Web',
-      patternHint: 'A lane and its mirror, half a beat apart. The widowlings throw first.'
+      atkApproach: WIDOW_ATK_APPROACH
     },
     verger: {
       defense: VERGER_DEFENSE_PATTERNS,
       attack: VERGER_ATTACK_PATTERNS,
       defApproach: VERGER_DEF_APPROACH,
-      atkApproach: VERGER_ATK_APPROACH,
-      patternName: 'The Toll',
-      patternHint: 'The clapper strikes the same lane twice. Do not flinch early.'
+      atkApproach: VERGER_ATK_APPROACH
     },
     mirror: {
       defense: MIRROR_DEFENSE_PATTERNS,
       attack: MIRROR_ATTACK_PATTERNS,
       defApproach: MIRROR_DEF_APPROACH,
-      atkApproach: MIRROR_ATK_APPROACH,
-      patternName: 'The Reflection',
-      patternHint: 'Read the first lane; the opposite side has already answered.'
+      atkApproach: MIRROR_ATK_APPROACH
     },
     stag: {
       defense: STAG_DEFENSE_PATTERNS,
       attack: STAG_ATTACK_PATTERNS,
       defApproach: STAG_DEF_APPROACH,
-      atkApproach: STAG_ATK_APPROACH,
-      patternName: 'The Pounce',
-      patternHint: 'Three quick steps, then a breath. Follow the leap, never the bar.'
+      atkApproach: STAG_ATK_APPROACH
     },
     wraith: {
       defense: WRAITH_DEFENSE_PATTERNS,
       attack: WRAITH_ATTACK_PATTERNS,
       defApproach: WRAITH_DEF_APPROACH,
-      atkApproach: WRAITH_ATK_APPROACH,
-      patternName: 'The Drift',
-      patternHint: 'Most beats land between the beats. Listen for the lantern, not the drum.'
+      atkApproach: WRAITH_ATK_APPROACH
     },
     duchess: {
       defense: DUCHESS_DEFENSE_PATTERNS,
       attack: DUCHESS_ATTACK_PATTERNS,
       defApproach: DUCHESS_DEF_APPROACH,
-      atkApproach: DUCHESS_ATK_APPROACH,
-      patternName: 'The Undertow',
-      patternHint: 'Diagonal pairs pull you under; the court answers in straight chords.'
+      atkApproach: DUCHESS_ATK_APPROACH
     },
     oath: {
       defense: OATH_DEFENSE_PATTERNS,
       attack: OATH_ATTACK_PATTERNS,
       defApproach: OATH_DEF_APPROACH,
-      atkApproach: OATH_ATK_APPROACH,
-      patternName: 'The Last Oath',
-      patternHint: 'Every road you have learned, returned at once. Two lanes. Never three.'
+      atkApproach: OATH_ATK_APPROACH
     }
   };
+  /* Pattern names and hints live on the encounter (`enemies.js`). The timeline
+     carries rhythm only, so there is no second copy to drift out of date. */
 
   /* Strip any third simultaneous lane. Authored charts already obey the cap;
      this guard exists so a future pattern can never ship an unplayable fist. */
@@ -692,7 +674,10 @@
             approach: noteApproach,
             accent: !!step.accent,
             ambush: !!step.ambush,
-            who: step.w == null ? 0 : (step.w + k) % 3,
+            /* Every lane of a minion's chord belongs to the same hand. Do not
+               wrap the caster per lane: a `w: 2` chord would hand one lane
+               back to the boss and lose its cold diamond. */
+            who: step.w == null ? 0 : step.w,
             source: step.w ? 'minion' : 'boss',
             section: sec.index,
             tier: sec.tier,
@@ -712,8 +697,6 @@
     return {
       bpm: opts.bpm || 112,
       chart: opts.chart || 'slime',
-      patternName: chart.patternName || null,
-      patternHint: chart.patternHint || null,
       sections: sections,
       notes: notes,
       droppedChords: notes.dropped || 0,
