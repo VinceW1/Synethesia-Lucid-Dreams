@@ -15,16 +15,17 @@ A browser rhythm-fantasy RPG about falling into the dreams of a sleeping knight,
 <!-- ✏️ CREDITS: replace every ENTER NAME below with the real name. This block is plain HTML so GitHub renders it as a clean table. Add or remove rows freely. -->
 
 <table>
-  <tr><td align="right"><strong>CEO</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Creative Director</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Game Design</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Story &amp; World</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Programming</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Art &amp; Animation</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Music &amp; Sound</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>QA &amp; Playtesting</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Community</strong></td><td>ENTER NAME</td></tr>
-  <tr><td align="right"><strong>Special Thanks</strong></td><td>ENTER NAME</td></tr>
+  <tr><td align="right"><strong>CEO</strong></td><td>Zhong Ting Wang</td></tr>
+  <tr><td align="right"><strong>Creative Director</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Game Design</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Beta testers</strong></td><td>Victor Wang, </td></tr>
+  <tr><td align="right"><strong>Story &amp; World</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Programming</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Art &amp; Animation</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Music &amp; Sound</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>QA &amp; Playtesting</strong></td><td>...</td></tr>
+  <tr><td align="right"><strong>Community</strong></td><td>Lucid Synthesizers</td></tr>
+  <tr><td align="right"><strong>Special Thanks</strong></td><td>...</td></tr>
   <tr><td align="right"><strong>Dreamer</strong></td><td>YOU</td></tr>
 </table>
 
