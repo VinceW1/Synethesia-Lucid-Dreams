@@ -1,0 +1,1489 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   BATTLE — the four-direction rhythm engine. Authored notes, real windows,
+   a slime that splits, and a lock that matters.
+   ══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var U = window.SYN.U;
+  var Chart = window.SYN.Chart;
+  var UI = window.SYN.UI;
+  var Art = window.SYN.Art;
+  var Enemies = window.SYN.Enemies;
+  var Gear = window.SYN.Gear;
+  var TAU = U.TAU, PI = U.PI;
+
+  /* Active bindings are rebuilt from the player's input mode in app.js. */
+  var KEY_TO_LANE = {};
+  var LANE_KEYS = {};
+
+  function setBindings(mode) {
+    /* `auto` is a policy, not a layout: resolve it to the device's real
+       controls before building a key map. Otherwise a fresh desktop player
+       has an empty lane map and cannot play. */
+    mode = U.resolveInputMode ? U.resolveInputMode(mode) : (mode === 'auto' ? (U.isTouch ? 'touch' : 'wasd') : mode);
+    var def = (U.INPUT_MODES || {})[mode] || { lanes: {}, lock: [] };
+    KEY_TO_LANE = {};
+    LANE_KEYS = {};
+    for (var code in (def.lanes || {})) {
+      var lane = def.lanes[code];
+      var key = code === 'ArrowUp' ? 'arrowup' : code === 'ArrowDown' ? 'arrowdown' :
+        code === 'ArrowLeft' ? 'arrowleft' : code === 'ArrowRight' ? 'arrowright' : code.slice(-1).toLowerCase();
+      /* The app sends physical codes (`keyi`, `arrowup`); the label map is
+         keyed by the visible letter. Accept both so a missing e.code still
+         falls back to e.key without losing the lane. */
+      KEY_TO_LANE[key] = lane;
+      KEY_TO_LANE[code.toLowerCase()] = lane;
+      LANE_KEYS[lane] = key;
+    }
+    var lockCodes = (def.lock || []).map(function (c) { return c.toLowerCase(); });
+    var lockKey = (def.lock || [])[0] || 'KeyF';
+    var lockShort = lockKey === 'Space' ? 'space' : lockKey.slice(-1).toLowerCase();
+    return {
+      lane: KEY_TO_LANE, lanes: LANE_KEYS, lockKey: lockShort, lockCodes: lockCodes,
+      isLock: function (key) { return lockCodes.indexOf(key) >= 0 || key === lockShort; }
+    };
+  }
+
+  /* Difficulty of Enemy I. Tuned to be clearable by a first-time player. */
+  var BOSS_HP = 1400;
+  var MINION_HP = [200, 150];          /* split I, split II */
+  var BOSS_SHIELD = .8;                /* damage kept while splinters live */
+  var MISS_COST = { defense: 5, attack: 4, unguarded: 3 };
+
+  /* The starter kit is neutral by design: Enemy I's tuned balance must not
+     move when the gear system is introduced. */
+  var NEUTRAL_GEAR = {
+    weapon: { dmg: 1, trail: '#cfc7b4', sparks: 0 },
+    armour: { guard: 0, cut: 0 },
+    charm: { energy: 0, mana: 0, mult: 0 }
+  };
+
+  function BattleScene(app, dream, encounter) {
+    this.app = app;
+    this.dream = dream || { id: 'darkknight', name: 'Dark Knight Fantasy', bpm: 112 };
+    this.audio = window.SYN.audio;
+    this.view = app.view;
+    this.encounter = encounter || (Enemies && Enemies.byId('gloop'));
+    this.enc = this.encounter || {};
+    this.encId = this.enc.id || 'gloop';
+    this.model = this.enc.model || 'slime';
+    this.bpm = this.enc.bpm || this.dream.bpm || 112;
+    this.spb = 60 / this.bpm;
+    this.gear = Gear ? Gear.loadout() : NEUTRAL_GEAR;
+    this.actorPositions = {};
+    this._poses = {};
+    this.maxHP = this.enc.bossHp || BOSS_HP;
+    this.shieldFactor = this.enc.shield == null ? BOSS_SHIELD : this.enc.shield;
+    this.boss = {
+      id: 'boss',
+      name: this.enc.bossName || this.enc.name || 'Sir Gloop',
+      title: this.enc.title || 'the Moat Knight',
+      hp: this.maxHP, maxHp: this.maxHP, boss: true, model: this.model
+    };
+    this.minions = [];
+    this._aliveCache = null;
+    this.targetId = 'boss';
+    this._minionSeq = 0;
+
+    this.energy = 100;
+    this.defense = 0;
+    this.mana = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.counts = { perfect: 0, good: 0, nice: 0, miss: 0 };
+    this.score = 0;
+    this.mult = 1;
+    this.kills = 0;
+    this.waves = 0;
+    this.splits = 0;
+
+    this.comboHeal = 0;
+    this.notes = [];
+    this.active = [];
+    this.noteNext = 0;
+    this.timeline = null;
+    this.section = null;
+    this.phase = 'intro';
+    this.t = 0;
+    this.startAt = 0;
+    this.useAudioClock = !!(this.audio.ctx && this.audio.ctx.state !== 'closed');
+    this.clockOffset = 0;
+    this.pauseWall = 0;
+
+    this.laneFlash = { U: 0, D: 0, L: 0, R: 0 };
+    this.particles = [];
+    this.slashes = [];
+    this.floaters = [];
+    this.whips = [];
+    this.rings = [];
+    this.embers = [];
+    this.shake = 0;
+    this.flickerUntil = 0;
+    this.hitFlash = 0;
+
+    this.fDown = false;
+    this.fDownAt = 0;
+    this.pointerState = null;
+
+    this.paused = false;
+    this.failing = false;
+    this.failHandedOff = false;
+    this.won = false;
+    this.finished = false;
+    this.loops = 0;
+    this.failStill = null;
+    this.failStarted = 0;
+    this.failT = 0;
+    this.victoryAt = 0;
+
+    this.warned66 = false;
+    this.warned25 = false;
+    this.warningUntil = 0;
+    this.wardNotified = false;
+    this.manaNotified = false;
+    this.ambushShown = 0;
+    this.lastHeart = 0;
+    this.lastWarningText = null;
+    this.shieldNoticeAt = 0;
+    this._minionRailDirty = true;
+    this.minionFills = {};
+    this.geom = null;
+    this.frame = 0;
+    this._railHandler = null;
+
+  }
+
+  BattleScene.prototype.now = function () {
+    if (this.useAudioClock && this.audio.ctx && this.audio.ctx.state !== 'closed') return this.audio.ctx.currentTime;
+    return performance.now() / 1000 + this.clockOffset;
+  };
+
+  /* The on-screen key caps show whatever layout the player picked. */
+  BattleScene.prototype.applyKeyLabels = function () {
+    if (!this.keyEls) {
+      this.keyEls = {};
+      U.$qa('#screen-battle [data-key]').forEach(function (el) {
+        this.keyEls[el.getAttribute('data-key')] = el;
+      }, this);
+    }
+    if (!this.laneEls) {
+      this.laneEls = {};
+      U.$qa('#screen-battle [data-lane]').forEach(function (el) {
+        this.laneEls[el.getAttribute('data-lane')] = el;
+      }, this);
+    }
+    for (var lane in LANE_KEYS) {
+      var el = this.laneEls[lane];
+      if (el) el.textContent = this.keyLabelFor(lane);
+    }
+    var fEl = this.keyEls.F;
+    var lockLabel = (this.bindings && this.bindings.lockKey === 'space') ? '␣' : (this.bindings ? this.bindings.lockKey.toUpperCase() : 'F');
+    if (fEl) fEl.textContent = lockLabel;
+    var hint = document.querySelector('#lock-panel .lock-hint');
+    if (hint) {
+      hint.innerHTML = U.isTouch
+        ? 'Tap <kbd>LOCK</kbd> to cycle · hold to return'
+        : 'Tap <kbd>' + lockLabel + '</kbd> to cycle · hold to return';
+    }
+  };
+
+  BattleScene.prototype.resetInputState = function () {
+    this.fDown = false;
+    this.fDownAt = 0;
+    this.pointerState = null;
+    if (this.keyEls) {
+      for (var k in this.keyEls) this.keyEls[k].classList.remove('is-down');
+    }
+    if (this.laneEls) {
+      for (var l in this.laneEls) this.laneEls[l].classList.remove('is-down');
+    }
+    if (this.hud && this.hud.touchLock) this.hud.touchLock.classList.remove('is-held');
+  };
+
+  BattleScene.prototype.enter = function () {
+    this.view = this.app.view;
+    UI.showScreen('battle');
+    var battleEl = U.$id('screen-battle');
+    if (battleEl) battleEl.classList.remove('is-failing', 'is-breathe', 'is-won');
+    document.body.classList.remove('is-breathing');
+    this.cacheHud();
+    this.computeGeometry();
+    this.bindRail();
+    this.seedEmbers();
+    /* New run: never inherit splinter chips or held key styling. */
+    if (this.hud.minionRail) {
+      this.hud.minionRail.innerHTML = '';
+      this.minionFills = {};
+      this._minionRailDirty = true;
+    }
+    this.applyInputMode();
+    this.applyKeyLabels();
+    if (UI.syncInputUI) UI.syncInputUI();
+    this.resetInputState();
+    this.energy = 100;
+    this.defense = 0;
+    this.mana = 0;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboHeal = 0;
+    this.counts = { perfect: 0, good: 0, nice: 0, miss: 0 };
+    this.score = 0;
+    this.mult = 1;
+    this.kills = 0;
+    this.waves = 0;
+    this.splits = 0;
+    this.boss.hp = this.maxHP;
+    this.boss.maxHp = this.maxHP;
+    this.minions = [];
+    this._aliveCache = null;
+    this._minionSeq = 0;
+    this.targetId = 'boss';
+    this.paused = false;
+    this.failing = false;
+    this.won = false;
+    this.finished = false;
+    this.loops = 0;
+    this.warned66 = false;
+    this.warned25 = false;
+    this.wardNotified = false;
+    this.manaNotified = false;
+    this.ambushShown = 0;
+    this.actorPositions = {};
+    this._poses = {};
+    this.gear = Gear ? Gear.loadout() : NEUTRAL_GEAR;
+    this.active = [];
+    this.particles = [];
+    this.slashes = [];
+    this.floaters = [];
+    this.whips = [];
+    this.rings = [];
+    this.shake = 0;
+    this.failT = 0;
+    this.failStill = null;
+    this.section = null;
+    this.phase = 'intro';
+    this.audio.intensity = 0;
+    this.audio.unlock();
+    this.useAudioClock = !!(this.audio.ctx && this.audio.ctx.state !== 'closed');
+    this.clockOffset = 0;
+    this.startAt = 0;
+    if (this.model === 'goblin') this.spawnPack();
+    this.syncHUD(true);
+    this.startTimeline();
+    this.audio.setFilter(16000, .2);
+    this.audio.setMusicScale(1, .4);
+    UI.callout(this.enc.introTitle || 'SIR GLOOP', this.enc.introSub || 'The Moat Knight rises. Read the ring.', 'defense', 1500);
+    this.audio.sfx(this.enc.introSfx || 'bossLine');
+    this.audio.sfx('level');
+    this.audio.sfx('ignite', { gain: .8 });
+    this.clearBattleChrome();
+    this.live('Battle begins. Defend on the ring, then strike when ' + (this.boss.name || 'the enemy') + ' pauses.');
+    var tipText = this.enc.resourceTip || '';
+    if (U.isTouch) {
+      tipText = (tipText ? tipText + ' ' : '') +
+        'Swipe toward a lane — or tap its target ring. LOCK cycles targets; hold to snap back.';
+    } else if (U.inputMode === 'ijkl') {
+      tipText = (tipText ? tipText + ' ' : '') + 'IJKL strike · H locks. Change controls any time in Settings.';
+    }
+    if (tipText) UI.toast(tipText, 5600);
+  };
+
+  /* Two underlings on the bridge, from the first beat. They are not a split:
+     they are the pack, and the chief is guarded while either one breathes. */
+  BattleScene.prototype.spawnPack = function () {
+    var enc = this.enc;
+    var lackeys = enc.lackeys || [];
+    var hp = enc.lackeyHp || 300;
+    var now = this.now();
+    for (var i = 0; i < lackeys.length; i++) {
+      var n = i + 1;
+      this.minions.push({
+        id: 'm' + n,
+        name: lackeys[i].name || ('Goblin ' + n),
+        label: lackeys[i].label || lackeys[i].name || ('Goblin ' + n),
+        hp: hp, maxHp: hp,
+        slot: i,
+        bornAt: now - 2,
+        bob: i * 2.1
+      });
+    }
+    this._minionSeq = lackeys.length;
+    this._aliveCache = null;
+    this._minionRailDirty = true;
+    this.syncMinions();
+    this.syncLock();
+  };
+
+  BattleScene.prototype.startTimeline = function () {
+    var start;
+    if (this.useAudioClock && this.audio.ctx) {
+      start = this.audio.playScene('battle', {
+        bpm: this.bpm, variant: this.enc.audioVariant || null,
+        startAt: this.audio.now() + 1.45
+      });
+      if (!start) start = this.audio.now() + 1.45;
+    } else {
+      start = performance.now() / 1000 + this.clockOffset + 1.45;
+    }
+    this.startAt = start;
+    this.timeline = Chart.buildTimeline({ bpm: this.bpm, cycles: 40, chart: this.enc.chart || 'slime' });
+    this.notes = this.timeline.notes.map(function (n) {
+      return {
+        beat: n.beat, lane: n.lane, kind: n.kind, approach: n.approach, accent: n.accent,
+        ambush: !!n.ambush, who: n.who == null ? 0 : n.who,
+        section: n.section, tier: n.tier, noteId: n.noteId,
+        time: this.startAt + n.beat * this.spb,
+        judged: false, result: null, judgedAt: 0, missAt: 0, alpha: 1, pulse: 0
+      };
+    }, this);
+    this.noteNext = 0;
+    this.active = [];
+    this.section = null;
+    this.phase = 'intro';
+    this.t = 0;
+    this.lastBeat = -2;
+  };
+
+  BattleScene.prototype.cacheHud = function () {
+    var g = U.$id.bind(null);
+    this.hud = {
+      energyValue: g('energy-value'), energyFill: g('energy-fill'), energyState: g('energy-state'),
+      defenseValue: g('defense-value'), defenseFill: g('defense-fill'),
+      manaFill: g('mana-fill'), manaValue: g('mana-value'),
+      manaRow: g('mana-row'), bossName: g('boss-name'), bossTitle: g('boss-title'),
+      bossFill: g('boss-fill'), bossHp: g('boss-hp'), bossShield: g('boss-shield'),
+      bossSplits: g('boss-splits'), bossSplitsLabel: g('boss-splits-label'),
+      bossKicker: g('boss-kicker'), minionRail: g('minion-rail'),
+      phaseName: g('phase-name'), phaseBeat: g('phase-beat'), phasePips: g('phase-pips'),
+      phasePanel: document.querySelector('.phase-panel'),
+      comboValue: g('combo-value'), comboWrap: g('combo-wrap'), comboMult: g('combo-mult'),
+      lockName: g('lock-name'), lockPanel: g('lock-panel'),
+      judge: g('judge'), warning: g('warning'), warningEdge: g('warning-edge'),
+      screen: g('screen-battle'), battleScreen: g('screen-battle'),
+      touchLock: g('btn-touch-lock'), pause: g('btn-pause')
+    };
+    if (!this.keyEls) {
+      this.keyEls = {};
+      U.$qa('#screen-battle [data-key]').forEach(function (el) {
+        this.keyEls[el.getAttribute('data-key')] = el;
+      }, this);
+    }
+  };
+
+  BattleScene.prototype.clearBattleChrome = function () {
+    if (this.hud) {
+      if (this.hud.warning) this.hud.warning.classList.remove('is-on', 'is-critical');
+      if (this.hud.warningEdge) this.hud.warningEdge.classList.remove('is-on');
+    }
+    var w = U.$id('warning-edge');
+    if (w) w.classList.remove('is-on');
+  };
+
+  BattleScene.prototype.bindRail = function () {
+    var rail = this.hud && this.hud.minionRail;
+    if (!rail) return;
+    if (this._railHandler) rail.removeEventListener('click', this._railHandler);
+    var self = this;
+    this._railHandler = function (e) {
+      var chip = e.target.closest('.minion-chip');
+      if (!chip) return;
+      var id = chip.getAttribute('data-target');
+      if (!id) return;
+      if (self.minions.some(function (m) { return m.id === id && m.hp > 0; })) {
+        self.targetId = id;
+        self.audio.sfx('lock');
+        self.flashLock();
+        self.syncLock();
+      }
+    };
+    rail.addEventListener('click', this._railHandler);
+  };
+
+  BattleScene.prototype.computeGeometry = function () {
+    var v = this.view;
+    var w = v.w, h = v.h;
+    /* Short phones need the ring below the stacked HUD; otherwise the Up
+       anchor sits under the boss panel. */
+    var compact = w < 390 || h < 660;
+    /* The sigil starts 2.25 ring-radii outside its anchor, so the whole travel
+       envelope has to clear the stacked HUD, not just the anchor. */
+    var cy = h * .515 + (compact ? (w < 340 ? 44 : 20) : 0);
+    var R = U.clamp(Math.min(w, h) * .225, compact ? 80 : 94, 216);
+    var ar = U.clamp(R * .225, 22, 42);
+    var bossR = U.clamp(Math.min(w, h) * .102, 42, 82);
+    var anchors = {
+      U: { x: w / 2, y: cy - R, angle: -PI / 2 },
+      D: { x: w / 2, y: cy + R, angle: PI / 2 },
+      L: { x: w / 2 - R, y: cy, angle: PI },
+      R: { x: w / 2 + R, y: cy, angle: 0 }
+    };
+    this.geom = { cx: w / 2, cy: cy, R: R, ar: ar, bossR: bossR, anchors: anchors, w: w, h: h };
+  };
+
+  BattleScene.prototype.resize = function () {
+    this.view = this.app.view;
+    this.computeGeometry();
+    /* Ember density follows quality, so a live downgrade takes effect at once. */
+    if (this.embers.length) this.seedEmbers();
+  };
+
+  /* Called by the app when automatic quality steps down mid-battle. */
+  BattleScene.prototype.onQualityChange = function () {
+    this.seedEmbers();
+  };
+
+  BattleScene.prototype.seedEmbers = function () {
+    var v = this.view;
+    var rng = U.mulberry32(991);
+    this.embers = [];
+    var lv = U.QUALITY_LEVELS[U.quality] || U.QUALITY_LEVELS.high;
+    var count = Math.round((v.w < 700 ? 28 : 44) * (U.isTouch ? .8 : 1) * lv.embers);
+    for (var i = 0; i < count; i++) {
+      this.embers.push({
+        x: rng() * v.w,
+        y: rng() * v.h,
+        vy: -(5 + rng() * 17),
+        vx: (rng() - .5) * 8,
+        r: .5 + rng() * 1.8,
+        phase: rng() * TAU,
+        alpha: .06 + rng() * .22
+      });
+    }
+  };
+
+  /* ── the clock / main update ─────────────────────────────────────────── */
+  BattleScene.prototype.update = function (dt) {
+    this.t += dt;
+    this.frame++;
+    this.updateAmbient(dt);
+    if (this.paused) return;
+    var now = this.now();
+    /* Shared decay, so the victory freeze does not leave the arena shaking. */
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
+    if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 2.6);
+    if (this.flickerUntil && now > this.flickerUntil) this.flickerUntil = 0;
+    if (this.failing) {
+      this.updateFail(dt);
+      this.updateEffects(dt);
+      return;
+    }
+    if (this.won) {
+      this.updateEffects(dt);
+      if (!this.resultsShown && now - this.victoryAt > 1.5) {
+        this.showResults();
+      }
+      return;
+    }
+    if (this.finished) {
+      this.updateEffects(dt);
+      return;
+    }
+    var beat = (now - this.startAt) / this.spb;
+    /* The authored chart has an outro. Never let a patient defender stand in
+       a silent arena after it: the dream loops with boss HP intact. */
+    if (this.timeline && beat > this.timeline.totalBeats + 1.5) {
+      this.loops++;
+      this.startTimeline();
+      this.syncHUD(true);
+      UI.callout('THE DREAM TURNS', this.enc.loopSub || 'The dream reprises. The song is not finished with you.', 'defense', 1600);
+      return;
+    }
+    var sec = Chart.sectionAtBeat(this.timeline, Math.max(0, beat));
+    if (!this.section || sec.index !== this.section.index) this.onSection(sec);
+    this.lastBeat = beat;
+
+    this.activateNotes(now);
+    this.announceAmbushes(now);
+    this.autoMiss(now);
+    this.syncHUD();
+    this.syncLock();
+    this.updateWarning(now);
+    this.updateEffects(dt);
+    for (var lane in this.laneFlash) this.laneFlash[lane] = Math.max(0, this.laneFlash[lane] - dt * 4.5);
+  };
+
+  BattleScene.prototype.updateAmbient = function (dt) {
+    var v = this.view;
+    for (var i = 0; i < this.embers.length; i++) {
+      var e = this.embers[i];
+      e.x += e.vx * dt + Math.sin(this.t * .5 + e.phase) * dt * 4;
+      e.y += e.vy * dt;
+      if (e.y < -8) { e.y = v.h + 8; e.x = Math.random() * v.w; }
+      if (e.x < -8) e.x = v.w + 8;
+      if (e.x > v.w + 8) e.x = -8;
+    }
+  };
+
+  BattleScene.prototype.onSection = function (sec) {
+    this.section = sec;
+    this.phase = sec.type;
+    this.audio.intensity = sec.type === 'attack' ? 1 : 0;
+    if (this.hud && this.hud.phasePips) {
+      var pips = '';
+      for (var i = 0; i < 8; i++) pips += '<i class="' + (sec.type === 'attack' ? 'attack' : '') + '"></i>';
+      this.hud.phasePips.innerHTML = pips;
+    }
+    if (sec.type === 'defense') {
+      UI.callout('DEFENSE', this.enc.defenseSub || 'Block the four sides. Build Defence and Mana.', 'defense', 1700);
+      this.audio.sfx('level');
+    } else if (sec.type === 'attack') {
+      UI.callout('ATTACK', this.enc.attackSub || 'The slime is open. Answer in kind.', 'attack', 1700);
+      this.audio.sfx('level');
+    }
+  };
+
+  /* An ambush pair is authored as two fast beats. The sting and the lane
+     flare fire once per pair, not once per note, and never pretend the beat
+     is slower than it is. */
+  BattleScene.prototype.announceAmbushes = function (now) {
+    if (this.model !== 'goblin') return;
+    for (var i = 0; i < this.active.length; i++) {
+      var n = this.active[i];
+      if (!n.ambush || n.called || n.judged) continue;
+      if (now < n.time - n.approach * .62) continue;
+      n.called = true;
+      if (now - this.ambushShown < .28) continue;
+      this.ambushShown = now;
+      var a = this.geom.anchors[n.lane];
+      this.floaters.push({
+        x: a.x, y: a.y - this.geom.ar * 1.75, text: 'AMBUSH', color: '#ff9a7a',
+        life: .8, max: .8, size: 10, vy: -15
+      });
+      this.audio.sfx('ambush', { gain: .7 });
+      this.shake = Math.max(this.shake, 2.5);
+    }
+  };
+
+  BattleScene.prototype.activateNotes = function (now) {
+    while (this.noteNext < this.notes.length && this.notes[this.noteNext].time - 2.3 <= now) {
+      this.active.push(this.notes[this.noteNext]);
+      this.noteNext++;
+    }
+    /* drop long-dead visual notes */
+    if (this.active.length > 3) {
+      var keep = [];
+      for (var i = 0; i < this.active.length; i++) {
+        var n = this.active[i];
+        if (!n.judged || now < n.judgedAt + 1.0) keep.push(n);
+        else if (now < n.time + 1.75) keep.push(n);
+      }
+      this.active = keep;
+    }
+  };
+
+  BattleScene.prototype.inputTime = function () {
+    return this.now() - UI.settings.offset / 1000;
+  };
+
+  BattleScene.prototype.findNote = function (lane, time) {
+    var best = null, bestD = Infinity;
+    for (var i = 0; i < this.active.length; i++) {
+      var n = this.active[i];
+      if (n.judged || n.lane !== lane) continue;
+      var d = Math.abs(n.time - time);
+      if (d <= .19 && d < bestD) { best = n; bestD = d; }
+    }
+    return best;
+  };
+
+  BattleScene.prototype.handleLane = function (lane) {
+    if (this.paused || this.failing || this.finished || this.won) return;
+    var now = this.now();
+    this.laneFlash[lane] = 1;
+    var note = this.findNote(lane, this.inputTime());
+    if (!note) {
+      this.ghostPenalty(lane);
+      return;
+    }
+    var delta = (this.inputTime() - note.time) * 1000;
+    var win = Chart.judgeOffset(delta);
+    if (!win) {
+      /* Inside the catch radius but outside every window: this is a real
+         mistimed beat, so let missNote see it while it is still unjudged. */
+      this.missNote(note, false);
+      return;
+    }
+    note.judged = true;
+    note.judgedAt = now;
+    note.delta = delta;
+    note.result = win.id;
+    this.counts[win.id]++;
+    this.combo++;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+    this.score += Math.round((win.score + Math.min(220, this.combo * 2)) * this.mult);
+    UI.judge(win.name, win.id);
+    this.audio.sfx(win.id === 'perfect' ? 'perfect' : win.id === 'good' ? 'good' : 'nice', {
+      pitch: 1 + Math.min(this.combo, 18) * .008
+    });
+    this.audio.sfx(win.id === 'perfect' ? 'block' : 'blockWeak', { gain: win.id === 'perfect' ? .8 : .5 });
+    this.weaponSfx(lane, win.id === 'perfect');
+    this.comboEnergy();
+    this.laneHitEffect(lane, win, note);
+    if (note.kind === 'defense') {
+      this.gainDefense(win, lane);
+    } else {
+      this.strike(note, win);
+    }
+    this.syncHUD();
+  };
+
+  /* Every lane carries its own blade: a different voice per direction, so a
+     clean note sounds like the weapon that made it. */
+  BattleScene.prototype.weaponSfx = function (lane, perfect) {
+    var id = lane === 'U' ? 'bladeUp' : lane === 'D' ? 'bladeDown' : lane === 'L' ? 'bladeLeft' : 'bladeRight';
+    this.audio.sfx(id, { gain: perfect ? .9 : .62, pitch: perfect ? 1 : .94 });
+  };
+
+  /* Misses hurt less than a whole bar. A clean streak gives energy back. */
+  BattleScene.prototype.comboEnergy = function () {
+    if (this.combo < 8 || this.combo % 8 !== 0) return;
+    this.energy = U.clamp(this.energy + 2, 0, 100);
+    if (this.energy > 66) this.warned66 = false;
+    if (this.energy > 25) this.warned25 = false;
+    var a = this.geom.anchors.U;
+    this.floaters.push({
+      x: a.x, y: a.y - this.geom.ar - 10, text: 'FLOW +2', color: '#bfe7c9',
+      life: .9, max: .9, size: 10, vy: -20
+    });
+  };
+
+  BattleScene.prototype.gainDefense = function (win, lane) {
+    var armor = this.gear.armour || {};
+    var charm = this.gear.charm || {};
+    var defenseGain = (win.id === 'perfect' ? 10 : win.id === 'good' ? 6 : 3) + (armor.guard || 0);
+    var manaGain = (win.id === 'perfect' ? 14 : win.id === 'good' ? 9 : 4) + (charm.mana || 0);
+    var wasDefense = this.defense;
+    var wasMana = this.mana;
+    this.defense = U.clamp(this.defense + defenseGain, 0, 100);
+    this.mana = U.clamp(this.mana + manaGain, 0, 100);
+    this.hitFlash = Math.max(this.hitFlash, win.id === 'perfect' ? .3 : .15);
+    var a = this.geom.anchors[lane];
+    this.rings.push({
+      x: a.x, y: a.y, r: this.geom.ar, to: this.geom.ar * 2.5,
+      life: .5, max: .5, color: Chart.LANES[lane].color, width: 2
+    });
+    /* Crossing a threshold is the moment the resource needs to speak. */
+    if (this.defense >= 100 && wasDefense < 100 && !this.wardNotified) {
+      this.wardNotified = true;
+      this.floaters.push({
+        x: this.geom.cx, y: this.geom.cy - this.geom.bossR - 22,
+        text: 'WARD FULL · NEXT BREAK ABSORBED', color: '#cfeaff', life: 1.5, max: 1.5, size: 10, vy: -10
+      });
+      this.audio.sfx('level', { gain: .6 });
+    } else if (this.defense < 100) {
+      this.wardNotified = false;
+    }
+    if (this.mana >= 100 && wasMana < 100 && !this.manaNotified) {
+      this.manaNotified = true;
+      this.floaters.push({
+        x: this.geom.cx, y: this.geom.cy - this.geom.bossR - 40,
+        text: 'LUCENT WAVE READY', color: '#ffe3a8', life: 1.4, max: 1.4, size: 10, vy: -10
+      });
+    } else if (this.mana < 100) {
+      this.manaNotified = false;
+    }
+  };
+
+  BattleScene.prototype.strike = function (note, win) {
+    var lane = note.lane;
+    var target = this.getTarget();
+    var targetPos = this.targetPosition(target);
+    var base = win.damage;
+    var weapon = this.gear.weapon || {};
+    var dmg = Math.round(base * (1 + Math.min(this.combo, 70) * .006) * this.mult * (weapon.dmg || 1));
+    var laneColor = Chart.LANES[lane].color;
+    var trail = weapon.trail || laneColor;
+    this.slashes.push({
+      lane: lane,
+      x1: this.geom.anchors[lane].x,
+      y1: this.geom.anchors[lane].y,
+      x2: targetPos.x,
+      y2: targetPos.y,
+      life: .38,
+      max: .38,
+      color: trail,
+      laneColor: laneColor,
+      sparks: weapon.sparks || 0,
+      wide: note.accent || win.id === 'perfect'
+    });
+    this.damageTarget(target.id, dmg, { color: trail, perfect: win.id === 'perfect' });
+    this.audio.sfx('slash', { gain: win.id === 'perfect' ? .95 : .7 });
+    this.audio.sfx('impact', { gain: win.id === 'perfect' ? .9 : .6 });
+    this.audio.sfx('squish', { gain: .55 });
+    if (win.id === 'perfect') this.audio.sfx('perfect', { gain: .7 });
+    if (this.mana >= 100 && !this.won) {
+      this.lucentWave();
+    }
+    if (!this.won) this.checkVictory();
+  };
+
+  BattleScene.prototype.spawnGhostTap = function (lane) {
+    var a = this.geom.anchors[lane];
+    this.rings.push({
+      x: a.x, y: a.y, r: this.geom.ar * .9, to: this.geom.ar * 1.4,
+      life: .32, max: .32, color: Chart.LANES[lane].color, width: 1
+    });
+    this.audio.sfx('ui', { gain: .2, pitch: 1.6 });
+  };
+
+  BattleScene.prototype.ghostPenalty = function (lane) {
+    this.spawnGhostTap(lane);
+    this.combo = 0;
+    this.energy = Math.max(0, this.energy - 2);
+    this.defense = Math.max(0, this.defense - 2);
+    this.mana = Math.max(0, this.mana - 1);
+    this.score = Math.max(0, this.score - 10);
+    var a = this.geom.anchors[lane];
+    this.floaters.push({
+      x: a.x, y: a.y - this.geom.ar - 6, text: 'OFF BEAT', color: '#ff9aa8',
+      life: .8, max: .8, size: 9, vy: -18
+    });
+    this.audio.sfx('miss', { gain: .25 });
+    this.shake = Math.max(this.shake, 2);
+    this.checkEnergyState();
+    this.syncHUD();
+  };
+
+  BattleScene.prototype.laneHitEffect = function (lane, win, note) {
+    var a = this.geom.anchors[lane];
+    var color = Chart.LANES[lane].color;
+    for (var i = 0, n = this.fxCount(win.id === 'perfect' ? 8 : 4); i < n; i++) {
+      var ang = Math.atan2(this.geom.cy - a.y, this.geom.cx - a.x) + (Math.random() - .5) * 1.3;
+      var sp = 40 + Math.random() * 120;
+      this.particles.push({
+        x: a.x + (Math.random() - .5) * 14,
+        y: a.y + (Math.random() - .5) * 14,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp,
+        life: .35 + Math.random() * .35,
+        max: .7,
+        size: 1 + Math.random() * 2.4,
+        color: color,
+        grav: 20
+      });
+    }
+  };
+
+  BattleScene.prototype.missNote = function (note, automatic) {
+    if (!note || note.judged) return;
+    note.judged = true;
+    note.judgedAt = this.now();
+    note.result = 'miss';
+    this.counts.miss++;
+    this.combo = 0;
+    this.audio.sfx('miss');
+    UI.judge('Miss', 'miss');
+    this.shake = Math.max(this.shake, 5);
+    var a = this.geom.anchors[note.lane];
+    this.rings.push({
+      x: a.x, y: a.y, r: this.geom.ar * 1.4, to: this.geom.ar * .5,
+      life: .4, max: .4, color: '#ff506e', width: 2
+    });
+    this.particles.push({
+      x: a.x, y: a.y, vx: 0, vy: 0, life: .5, max: .5,
+      size: this.geom.ar * 1.1, color: '#ff506e', grav: 0, shatter: true
+    });
+    var isDefense = note.kind === 'defense';
+    var armor = this.gear.armour || {};
+    var energyLoss = 0;
+    var absorbed = false;
+    if (isDefense) {
+      if (this.defense >= 100) {
+        /* A fully charged ward eats the break whole. This is the pay-off for
+           banking perfect blocks, and it is never silent. */
+        this.defense = 60;
+        absorbed = true;
+        this.wardNotified = false;
+        this.audio.sfx('guardAbsorb', { gain: .8 });
+        this.rings.push({
+          x: this.geom.cx, y: this.geom.cy, r: this.geom.bossR * .7,
+          to: this.geom.bossR * 3.1, life: .75, max: .75, color: '#cfeaff', width: 3
+        });
+        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 24, text: 'WARD ABSORBED · −40 CHARGE', color: '#cfeaff', life: 1.35, max: 1.35, size: 11, vy: -18 });
+      } else if (this.defense >= 12) {
+        this.defense -= 12;
+        this.wardNotified = false;
+        energyLoss = MISS_COST.defense;
+        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'GUARD BROKEN · −12 WARD', color: '#b8c4d8', life: 1, max: 1, size: 11, vy: -22 });
+      } else {
+        energyLoss = MISS_COST.defense + Math.max(1, MISS_COST.unguarded - (armor.cut || 0));
+        this.whips.push({ lane: note.lane, life: .44, max: .44 });
+        this.floaters.push({ x: this.geom.cx, y: this.geom.cy + 10, text: 'INSUFFICIENT DEFENCE-CHARGE', color: '#ff6b85', life: 1.25, max: 1.25, size: 11, vy: -18 });
+        this.audio.sfx('warning', { gain: .55 });
+      }
+      if (!absorbed && !automatic) {
+        this.audio.sfx('blockWeak', { gain: .4 });
+      }
+    } else {
+      /* A failed answer is a failed spell. It costs the mana it was going to
+         spend, or it says plainly that there was not enough. */
+      if (this.mana >= 10) {
+        this.mana -= 10;
+        energyLoss = MISS_COST.attack;
+        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'SPELL FIZZLED · −10 MANA', color: '#c9b7ff', life: 1.1, max: 1.1, size: 10, vy: -18 });
+      } else {
+        energyLoss = MISS_COST.attack + 2;
+        this.floaters.push({ x: this.geom.cx, y: this.geom.cy - 18, text: 'INSUFFICIENT MANA', color: '#ff6b85', life: 1.25, max: 1.25, size: 11, vy: -18 });
+        this.audio.sfx('warning', { gain: .45 });
+      }
+      this.audio.sfx('blockWeak', { gain: .35 });
+    }
+    if (note.ambush && !absorbed) {
+      energyLoss += 1;
+      this.floaters.push({ x: this.geom.cx, y: this.geom.cy + 32, text: 'AMBUSH PAID', color: '#ff9a7a', life: .9, max: .9, size: 9, vy: -14 });
+    }
+    this.energy = Math.max(0, this.energy - energyLoss);
+    this.score = Math.max(0, this.score - 25);
+    this.checkEnergyState();
+    this.syncHUD();
+  };
+
+  BattleScene.prototype.autoMiss = function (now) {
+    if (this.failing || this.finished || this.won) return;
+    var judgedNow = now - UI.settings.offset / 1000;
+    for (var i = 0; i < this.active.length; i++) {
+      var n = this.active[i];
+      if (!n.judged && judgedNow > n.time + .19) {
+        this.missNote(n, true);
+        if (this.failing) return;
+      }
+    }
+  };
+
+  BattleScene.prototype.checkEnergyState = function () {
+    if (this.energy <= 0) {
+      this.beginFail();
+      return;
+    }
+    var now = this.now();
+    if (!this.warned66 && this.energy <= 66) {
+      this.warned66 = true;
+      this.shake = Math.max(this.shake, 9);
+      this.flickerUntil = now + .55;
+      this.warningUntil = now + 2.4;
+      this.audio.sfx('warning');
+      if (!UI.gentle()) UI.flash();
+    }
+    if (!this.warned25 && this.energy <= 25) {
+      this.warned25 = true;
+      this.warningUntil = Infinity;
+      this.lastHeart = 0;
+      this.audio.sfx('warning');
+      this.shake = Math.max(this.shake, 12);
+      this.flickerUntil = now + .4;
+    }
+  };
+
+  BattleScene.prototype.updateWarning = function (now) {
+    if (!this.hud) return;
+    var el = this.hud.warning;
+    var edge = U.$id('warning-edge');
+    if (!el) return;
+    var text = null, critical = false;
+    if (this.energy <= 25) {
+      text = 'Critical — lucid energy is nearly gone';
+      critical = true;
+    } else if (now < this.warningUntil) {
+      text = this.warned66 ? 'The dream flickers — lucid energy below two-thirds' : '';
+    }
+    if (text !== this.lastWarningText) {
+      this.lastWarningText = text;
+      if (!text) el.classList.remove('is-on', 'is-critical');
+      else {
+        el.textContent = text;
+        el.classList.add('is-on');
+        el.classList.toggle('is-critical', critical);
+      }
+    }
+    if (edge) edge.classList.toggle('is-on', critical);
+    if (critical) {
+      if (now - this.lastHeart > 1.25) {
+        this.lastHeart = now;
+        this.audio.sfx('heart', { gain: .65 });
+      }
+    }
+  };
+
+  BattleScene.prototype.gainEnergy = function (amount, reason) {
+    this.energy = U.clamp(this.energy + amount, 0, 100);
+    if (this.energy > 66) this.warned66 = false;
+    if (this.energy > 25) {
+      this.warned25 = false;
+      var edge = U.$id('warning-edge');
+      if (edge) edge.classList.remove('is-on');
+      if (this.warningUntil === Infinity) this.warningUntil = this.now() + 1.3;
+    }
+    if (reason) UI.potionMessage(reason);
+    this.syncHUD();
+  };
+
+  /* ── targets, slime splits, damage ───────────────────────────────────── */
+  BattleScene.prototype.aliveMinions = function () {
+    /* The HUD, the lock and the renderer all ask for this several times a
+       frame. Keep the filtered list until a minion is spawned, hurt or
+       removed; the array is read-only to callers. */
+    if (this._aliveCache) return this._aliveCache;
+    this._aliveCache = this.minions.filter(function (m) { return m.hp > 0; });
+    return this._aliveCache;
+  };
+
+  BattleScene.prototype.getTarget = function () {
+    if (this.targetId !== 'boss') {
+      var m = this.minions.find(function (min) { return min.id === this.targetId && min.hp > 0; }, this);
+      if (m) return m;
+    }
+    return this.boss;
+  };
+
+  BattleScene.prototype.availableTargets = function () {
+    return [this.boss].concat(this.aliveMinions());
+  };
+
+  /* A note's authored `who` is re-mapped onto the living pack, so killing a
+     lackey changes who throws the beat, never when the beat arrives. */
+  BattleScene.prototype.actorForNote = function (note) {
+    if (this.model !== 'goblin') return this.boss;
+    var alive = this.aliveMinions();
+    if (!alive.length) return this.boss;
+    if (!note || note.who == null || note.who === 0) return this.boss;
+    return alive[(note.who - 1) % alive.length];
+  };
+
+  BattleScene.prototype.targetPosition = function (target) {
+    if (target && this.actorPositions && this.actorPositions[target.id]) {
+      var live = this.actorPositions[target.id];
+      return { x: live.x, y: live.y };
+    }
+    var g = this.geom;
+    if (!target || target.id === 'boss') return { x: g.cx, y: g.cy - g.bossR * .06 };
+    var pos = this.minionPos(target);
+    return { x: pos.x, y: pos.y };
+  };
+
+  BattleScene.prototype.minionPos = function (minion, out) {
+    var g = this.geom;
+    var offs = [[-1.72, .62], [1.72, .62], [-.88, 1.36], [.88, 1.36]];
+    var o = offs[minion.slot % 4];
+    var x = g.cx + o[0] * g.bossR;
+    var y = g.cy + o[1] * g.bossR;
+    var r = g.bossR * .43;
+    if (out) { out.x = x; out.y = y; out.r = r; return out; }
+    return { x: x, y: y, r: r };
+  };
+
+  BattleScene.prototype.damageTarget = function (id, amount, opts) {
+    opts = opts || {};
+    var target = id === 'boss' ? this.boss : this.minions.find(function (m) { return m.id === id; });
+    if (!target || target.hp <= 0) return;
+    var shield = id === 'boss' && this.aliveMinions().length > 0;
+    var dealt = Math.max(0, Math.round(shield ? amount * this.shieldFactor : amount));
+    target.hp = Math.max(0, target.hp - dealt);
+    if (id !== 'boss') this._aliveCache = null;
+    if (id === 'boss' && shield && target.hp < 1) {
+      target.hp = 1;
+      if (this.now() - this.shieldNoticeAt > 2.2) {
+        this.shieldNoticeAt = this.now();
+        this.floaters.push({
+          x: this.geom.cx, y: this.geom.cy + this.geom.bossR + 30,
+          text: this.enc.coreHeld || 'CORE HELD BY SPLINTERS', color: '#c0a8ff', life: 1.5, max: 1.5, size: 10, vy: -14
+        });
+      }
+    }
+    var pos = this.targetPosition(target);
+    this.floaters.push({
+      x: pos.x + (Math.random() - .5) * 26,
+      y: pos.y - this.geom.bossR * .5,
+      text: (shield ? '−' : '') + dealt,
+      color: shield ? '#c9b7ff' : (opts.perfect ? '#ffe2a5' : '#f8ede0'),
+      life: .95, max: .95, size: opts.perfect ? 20 : 16, vy: -34
+    });
+    this.hitFlash = Math.max(this.hitFlash, .2);
+    this.spawnImpact(pos, opts.color || '#f3c37f', opts.perfect ? 16 : 9);
+    this.shake = Math.max(this.shake, opts.perfect ? 4 : 2);
+    if (id === 'boss') {
+      this.checkSplits();
+    } else if (target.hp <= 0) {
+      this.killMinion(target);
+    }
+    this.syncHUD();
+  };
+
+  BattleScene.prototype.spawnImpact = function (pos, color, n) {
+    n = this.fxCount(n);
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * TAU;
+      var sp = 40 + Math.random() * 190;
+      this.particles.push({
+        x: pos.x, y: pos.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+        life: .3 + Math.random() * .5, max: .8,
+        size: 1 + Math.random() * 3,
+        color: i % 4 === 0 ? '#fff2d6' : color,
+        grav: 90
+      });
+    }
+  };
+
+  BattleScene.prototype.checkSplits = function () {
+    if (!this.enc.splits) return;
+    if (this.boss.hp <= 0) return;
+    var frac = this.boss.hp / this.boss.maxHp;
+    if (this.splits === 0 && frac <= .5) this.splitSlime(1);
+    if (this.splits === 1 && frac <= .25) this.splitSlime(2);
+  };
+
+  BattleScene.prototype.splitSlime = function (level) {
+    this.splits = level;
+    var now = this.now();
+    this.audio.sfx('split');
+    UI.callout('IT SPLITS', level === 1 ? 'Two glooplings shield the core until they are gone.' : 'The core splits again. Four splinters guard it now.', 'defense', 2100);
+    this.shake = Math.max(this.shake, 13);
+    this.boss.hp = Math.max(1, this.boss.hp);
+    this._aliveCache = null;
+    this._minionRailDirty = true;
+    var splitHp = this.enc.splitHp || MINION_HP;
+    var hp = level === 1 ? splitHp[0] : splitHp[1];
+    var minionName = this.enc.minionName || 'Gloopling';
+    for (var i = 0; i < 2; i++) {
+      this._minionSeq++;
+      var m = {
+        id: 'm' + this._minionSeq,
+        name: minionName,
+        label: minionName + ' ' + ['I', 'II', 'III', 'IV'][this._minionSeq - 1],
+        hp: hp, maxHp: hp,
+        slot: (level === 1 ? 0 : 2) + i,
+        bornAt: now,
+        bob: Math.random() * TAU
+      };
+      this.minions.push(m);
+      var pos = this.minionPos(m);
+      for (var p = 0; p < 12; p++) {
+        var a = Math.random() * TAU;
+        this.particles.push({
+          x: this.geom.cx, y: this.geom.cy,
+          vx: Math.cos(a) * (80 + Math.random() * 130),
+          vy: Math.sin(a) * (80 + Math.random() * 130) - 40,
+          life: .4 + Math.random() * .5, max: .9,
+          size: 1.5 + Math.random() * 3, color: '#6fe3b4', grav: 80
+        });
+      }
+      this.rings.push({
+        x: pos.x, y: pos.y, r: 8, to: this.geom.bossR * 1.1,
+        life: .6, max: .6, color: '#b493ff', width: 2
+      });
+    }
+    this.syncMinions();
+    this.syncHUD(true);
+    this.syncLock();
+  };
+
+  BattleScene.prototype.killMinion = function (minion) {
+    minion.hp = 0;
+    this._aliveCache = null;
+    this._minionRailDirty = true;
+    this.kills++;
+    var charm = this.gear.charm || {};
+    this.mult = Math.min(2.2, 1 + this.kills * (.25 + (charm.mult || 0)));
+    var energyGain = 12 + (charm.energy || 0);
+    this.audio.sfx('squish');
+    this.audio.sfx('potion');
+    var pos = this.actorPositions[minion.id] || this.minionPos(minion);
+    this.spawnImpact(pos, '#7de3c3', 22);
+    this.rings.push({ x: pos.x, y: pos.y, r: 12, to: this.geom.R * .9, life: .7, max: .7, color: '#7de3c3', width: 2 });
+    this.gainEnergy(energyGain, (minion.name || 'Lackey') + ' falls · +' + energyGain + ' energy · loot ×' + this.mult.toFixed(2));
+    if (this.targetId === minion.id) {
+      var remaining = this.aliveMinions();
+      this.targetId = remaining.length ? remaining[0].id : 'boss';
+      this.audio.sfx(remaining.length ? 'lock' : 'lockBoss');
+      this.flashLock();
+    }
+    this.syncMinions();
+  };
+
+  BattleScene.prototype.lucentWave = function () {
+    this.mana = 0;
+    this.waves++;
+    this.audio.sfx('wave');
+    UI.callout('LUCENT WAVE', 'The dream answers. Every target takes the light.', 'attack', 1600);
+    this.rings.push({ x: this.geom.cx, y: this.geom.cy, r: 10, to: Math.max(this.view.w, this.view.h) * .6, life: 1.05, max: 1.05, color: '#ffe3a8', width: 4 });
+    this.rings.push({ x: this.geom.cx, y: this.geom.cy, r: 10, to: Math.max(this.view.w, this.view.h) * .45, life: .9, max: .9, color: '#8ff3e4', width: 2 });
+    this.spawnImpact({ x: this.geom.cx, y: this.geom.cy }, '#ffe9b5', 30);
+    var alive = this.availableTargets();
+    for (var i = 0; i < alive.length; i++) {
+      var t = alive[i];
+      this.damageTarget(t.id, 190, { color: '#ffe3a8', perfect: true });
+    }
+    this.checkEnergyState();
+    this.syncHUD();
+    if (!this.won) this.checkVictory();
+  };
+
+  BattleScene.prototype.cycleTarget = function () {
+    if (this.paused || this.failing || this.finished || this.won) return;
+    var list = this.availableTargets();
+    if (list.length <= 1) {
+      this.audio.sfx('lock', { gain: .5 });
+      this.flashLock();
+      return;
+    }
+    var idx = list.findIndex(function (t) { return t.id === this.targetId; }, this);
+    var next = list[(idx + 1) % list.length];
+    this.targetId = next.id;
+    this.audio.sfx('lock');
+    this.flashLock();
+    this.syncLock();
+  };
+
+  BattleScene.prototype.snapToBoss = function () {
+    if (this.paused || this.failing || this.finished || this.won) return;
+    this.targetId = 'boss';
+    this.audio.sfx('lockBoss');
+    this.flashLock();
+    this.syncLock();
+    this.floaters.push({ x: this.geom.cx, y: this.geom.cy - this.geom.bossR - 30, text: 'LOCK // ' + String(this.boss.name || 'CHIEF').toUpperCase(), color: '#f3c37f', life: 1, max: 1, size: 10, vy: -12 });
+  };
+
+  BattleScene.prototype.lockDown = function () {
+    if (this.paused || this.failing || this.finished || this.won) return;
+    this.fDown = true;
+    this.fDownAt = this.now();
+    if (this.keyEls && this.keyEls.F) this.keyEls.F.classList.add('is-down');
+    if (this.hud && this.hud.touchLock) this.hud.touchLock.classList.add('is-held');
+  };
+
+  BattleScene.prototype.lockUp = function () {
+    if (this.hud && this.hud.touchLock) this.hud.touchLock.classList.remove('is-held');
+    if (this.keyEls && this.keyEls.F) this.keyEls.F.classList.remove('is-down');
+    if (!this.fDown) return;
+    this.fDown = false;
+    if (this.paused || this.failing || this.finished || this.won) return;
+    var held = this.now() - this.fDownAt;
+    if (held >= .24) this.snapToBoss();
+    else this.cycleTarget();
+  };
+
+  BattleScene.prototype.flashLock = function () {
+    var p = this.hud && this.hud.lockPanel;
+    if (!p) return;
+    p.classList.remove('is-flash');
+    void p.offsetWidth;
+    p.classList.add('is-flash');
+  };
+
+  /* ── victory / failure / resume ──────────────────────────────────────── */
+  BattleScene.prototype.checkVictory = function () {
+    if (this.won) return;
+    if (this.boss.hp <= 0 && this.aliveMinions().length === 0) {
+      this.victory();
+    }
+  };
+
+  BattleScene.prototype.victory = function () {
+    if (this.won) return;
+    this.won = true;
+    this.phase = 'victory';
+    var screen = U.$id('screen-battle');
+    if (screen) screen.classList.add('is-won');
+    this.victoryAt = this.now();
+    this.resultsShown = false;
+    this.audio.intensity = 0;
+    this.audio.sfx('bossDie');
+    if (this.model === 'goblin') this.audio.sfx('goblinLine', { gain: .35 });
+    this.audio.sfx('victory');
+    this.audio.stopScene(1.4);
+    UI.callout(this.enc.winTitle || 'DREAM CLEARED', this.enc.winSub || 'The moat goes still. Sir Gloop salutes with a dented helm.', 'attack', 2600);
+    this.shake = Math.max(this.shake, 10);
+    this.spawnImpact({ x: this.geom.cx, y: this.geom.cy }, '#ffe4b0', 48);
+    var self = this;
+    setTimeout(function () {
+      if (self.audio) self.audio.playScene('results');
+    }, 1400);
+    this.audio.setFilter(16000, .7);
+    this.clearBattleChrome();
+    var edge = U.$id('warning-edge');
+    if (edge) edge.classList.remove('is-on');
+    UI.warning(null);
+    this.syncHUD();
+  };
+
+  BattleScene.prototype.showResults = function () {
+    if (this.resultsShown) return;
+    this.resultsShown = true;
+    var acc = Chart.accuracy(this.counts);
+    var grade = Chart.grade(acc, this.counts.miss);
+    var stars = Math.max(1, Chart.stars(acc, true));
+    /* Gear owns best/clear records; one store means the result screen and the
+       selector can never disagree. `progress` also migrates Step 1's old
+       dream-id record for the moat. */
+    var previous = Gear && this.encounter ? Gear.progress(this.encId).best : null;
+    var newBest = !previous || this.score > (previous.score || 0);
+
+    /* Clear the rank first, then open its next spoil. Both are persisted even
+       if the player closes the results panel immediately. */
+    var earned = null;
+    if (Gear && this.encounter) {
+      Gear.markCleared(this.encId, this.score, acc, grade);
+      earned = Gear.award(this.encounter);
+    }
+    if (earned) this.audio.sfx('gear', { gain: .8 });
+
+    UI.showScreen('battle');
+    var battleEl0 = U.$id('screen-battle');
+    if (battleEl0) battleEl0.classList.remove('is-failing');
+    var fallbackNotes = {
+      S: 'You were lucid the whole time. The dream bows to the dreamer.',
+      A: 'Your timing never wavered. The dream steps back.',
+      B: 'A brave and mortal victory. The dream will remember it.',
+      C: 'You held the line. Barely, but you held it.',
+      D: 'The dream carried you through. Next time, lead the way.',
+      E: 'You woke in the dark. The dream saved your place.'
+    };
+    var notes = this.enc.gradeNotes || fallbackNotes;
+    var lootInfo = earned ? {
+      name: earned.name, rank: earned.rank, slot: Gear.SLOT_NAMES[earned.slot] || earned.slot,
+      effect: Gear.effectText(earned)
+    } : null;
+    UI.openResults({
+      title: this.dream.name || 'Dark Knight Fantasy',
+      enemyLine: 'Enemy ' + (this.enc.index || 1) + ' · ' + (this.enc.rank || 'F') + ' · ' +
+        (this.enc.encounterName || this.enc.name || 'Sir Gloop'),
+      grade: grade, stars: stars, score: this.score,
+      accuracy: acc, maxCombo: this.maxCombo, counts: this.counts,
+      energy: this.energy, splits: this.kills,
+      extraLabel: this.model === 'goblin' ? 'Goblins felled' : 'Splinters felled',
+      waves: this.waves,
+      loot: lootInfo, spoilsDone: !earned,
+      newBest: newBest, note: notes[grade] || notes.C
+    });
+    this.live('Dream cleared.');
+  };
+
+  BattleScene.prototype.beginFail = function () {
+    if (this.failing || this.finished || this.won) return;
+    this.energy = 0;
+    this.failing = true;
+    this.failStarted = this.now();
+    this.failT = 0;
+    this.failHandedOff = false;
+    var screen = U.$id('screen-battle');
+    if (screen) {
+      screen.classList.remove('is-won');
+      screen.classList.add('is-failing');
+    }
+    this.captureFailStill();
+    UI.warning(null);
+    UI.judge('', '');
+    var edge = U.$id('warning-edge');
+    if (edge) edge.classList.remove('is-on');
+    this.audio.intensity = 0;
+    this.audio.sfx('fail');
+    this.audio.sfx('bossLine');
+    this.audio.setFilter(340, 1.2);
+    this.audio.setMusicScale(.58, 1.2);
+    this.shake = Math.max(this.shake, 12);
+    this.flickerUntil = this.now() + .3;
+    this.audio.sfx(this.enc.introSfx || 'bossLine');
+    UI.callout(this.enc.failTitle || '“Rest now, little flame.”', this.enc.failSub || 'Sir Gloop bows. The dream will keep your place.', 'farewell', 3000);
+    this.live('Your lucid energy is gone. The dream lets go.');
+  };
+
+  BattleScene.prototype.captureFailStill = function () {
+    try {
+      var src = this.app.canvas;
+      var cv = document.createElement('canvas');
+      cv.width = src.width;
+      cv.height = src.height;
+      var cg = cv.getContext('2d');
+      cg.drawImage(src, 0, 0);
+      this.failStill = cv;
+    } catch (e) {
+      this.failStill = null;
+    }
+  };
+
+  BattleScene.prototype.updateFail = function () {
+    var now = this.now();
+    this.failT = U.clamp01((now - this.failStarted) / 2.85);
+    if (this.failT >= 1 && !this.failHandedOff) {
+      this.failHandedOff = true;
+      this.app.beginBreathing(this);
+    }
+  };
+
+  BattleScene.prototype.resumeAfterBreath = function () {
+    this.failing = false;
+    this.finished = false;
+    this.won = false;
+    this.failHandedOff = false;
+    this.failStill = null;
+    this.failT = 0;
+    this.energy = 60;
+    this.combo = 0;
+    this.comboHeal = 0;
+    this.defense = Math.max(this.defense, 30);
+    this.mana = Math.min(this.mana, 50);
+    this.warned25 = false;
+    this.warned66 = true;
+    this.warningUntil = 0;
+    this.lastWarningText = null;
+    this.paused = false;
+    this.audio.unlock();
+    this.useAudioClock = !!(this.audio.ctx && this.audio.ctx.state !== 'closed');
+    this.clockOffset = 0;
+    this.resetInputState();
+    var screen = U.$id('screen-battle');
+    if (screen) screen.classList.remove('is-failing', 'is-breathe', 'is-won');
+    document.body.classList.remove('is-breathing');
+    this.clearBattleChrome();
+    this.audio.setFilter(16000, .6);
+    this.audio.setMusicScale(1, .6);
+    this.audio.intensity = 0;
+    this.wardNotified = this.defense >= 100;
+    this.manaNotified = this.mana >= 100;
+    this.ambushShown = 0;
+    this.startTimeline();
+    this.active = [];
+    this.noteNext = 0;
+    this.section = null;
+    this.syncHUD(true);
+    this.syncMinions();
+    this.syncLock();
+    UI.warning(null);
+    UI.callout('SECOND WIND', this.enc.resumeSub || '60 lucid energy. The dream has not finished with you.', 'defense', 2100);
+    this.audio.sfx('level');
+    this.live('Back in the dream. ' + Math.round(this.energy) + ' lucid energy.');
+  };
+
+  BattleScene.prototype.pause = function () {
+    if (this.paused || this.failing || this.won) return false;
+    this.paused = true;
+    this.resetInputState();
+    if (!this.useAudioClock) this.pauseWall = performance.now() / 1000;
+    /* Suspend audio even on the wall-clock fallback so the score stops. */
+    this.audio.suspend();
+    return true;
+  };
+
+  BattleScene.prototype.resume = function () {
+    if (!this.paused) return;
+    this.paused = false;
+    this.resetInputState();
+    if (!this.useAudioClock) {
+      this.clockOffset += performance.now() / 1000 - this.pauseWall;
+    }
+    this.audio.resume();
+  };
+
+  BattleScene.prototype.exit = function () {
+    this.audio.intensity = 0;
+    this.audio.stopScene(.5);
+    this.audio.setFilter(16000, .2);
+    this.audio.setMusicScale(1, .2);
+    document.body.classList.remove('is-breathing');
+    var screen = U.$id('screen-battle');
+    if (screen) screen.classList.remove('is-failing', 'is-breathe', 'is-won');
+    this.clearBattleChrome();
+    if (this.hud && this.hud.minionRail && this._railHandler) {
+      this.hud.minionRail.removeEventListener('click', this._railHandler);
+    }
+  };
+
+  BattleScene.prototype.live = function (msg) {
+    var el = U.$id('battle-live');
+    if (el) el.textContent = msg;
+  };
+
+  /* ── input ───────────────────────────────────────────────────────────── */
+  BattleScene.prototype.keyDown = function (key, repeat) {
+    if (this.paused || this.failing || this.finished || this.won) return false;
+    var lane = KEY_TO_LANE[key];
+    if (lane) {
+      if (!repeat) this.handleLane(lane);
+      var k = this.laneEls && this.laneEls[lane];
+      if (k) k.classList.add('is-down');
+      return true;
+    }
+    if (this.isLockKey(key)) {
+      if (!repeat) this.lockDown();
+      return true;
+    }
+    return false;
+  };
+
+  BattleScene.prototype.keyUp = function (key) {
+    var lane = KEY_TO_LANE[key];
+    if (lane) {
+      var k = this.laneEls && this.laneEls[lane];
+      if (k) k.classList.remove('is-down');
+      return true;
+    }
+    if (this.isLockKey(key)) {
+      this.lockUp();
+      return true;
+    }
+    return false;
+  };
+
+  BattleScene.prototype.isLockKey = function (key) {
+    if (!this.bindings) return key === 'f' || key === 'keyf';
+    return this.bindings.isLock ? this.bindings.isLock(key) : key === this.bindings.lockKey;
+  };
+
+  /* Rebuild the lane and lock bindings after a settings change. */
+  BattleScene.prototype.applyInputMode = function () {
+    this.bindings = setBindings(U.inputMode);
+    this.laneLabels = {};
+    for (var lane in LANE_KEYS) this.laneLabels[lane] = this.keyLabelFor(lane);
+    /* Switching controls mid-battle must not carry a held lock or lane key
+       into the new map. */
+    this.resetInputState();
+  };
+
+  /* One place turns a physical key into the label the player should see, so
+     the canvas, the HUD caps and the lock hint never disagree. */
+  BattleScene.prototype.keyLabelFor = function (lane) {
+    var k = LANE_KEYS[lane] || '';
+    if (k === 'arrowup') return '↑';
+    if (k === 'arrowdown') return '↓';
+    if (k === 'arrowleft') return '←';
+    if (k === 'arrowright') return '→';
+    return k.toUpperCase();
+  };
+
+  BattleScene.prototype.pointerDown = function (x, y, id, pointerType) {
+    if (this.paused || this.failing || this.finished || this.won) return;
+    /* With touch disabled, rhythm input is the keys only. Touch and pen taps
+       and swipes work whenever the player has touch input on. */
+    if (!U.isTouch || pointerType === 'mouse') return;
+    var g = this.geom;
+    for (var lane in g.anchors) {
+      var a = g.anchors[lane];
+      if (Math.hypot(x - a.x, y - a.y) <= g.ar + 28) {
+        this.handleLane(lane);
+        return;
+      }
+    }
+    this.pointerState = { x0: x, y0: y, x: x, y: y, triggered: false, id: id };
+  };
+
+  BattleScene.prototype.pointerMove = function (x, y, id) {
+    if (!this.pointerState || this.pointerState.triggered) return;
+    if (this.paused || this.failing || this.finished || this.won) return;
+    if (id != null && this.pointerState.id != null && id !== this.pointerState.id) return;
+    this.pointerState.x = x;
+    this.pointerState.y = y;
+    var dx = x - this.pointerState.x0;
+    var dy = y - this.pointerState.y0;
+    if (Math.hypot(dx, dy) > 28) {
+      this.pointerState.triggered = true;
+      this.handleLane(Chart.laneForDirection(dx, dy));
+    }
+  };
+
+  BattleScene.prototype.pointerUp = function () {
+    this.pointerState = null;
+  };
+
+  window.SYN.BattleScene = BattleScene;
+  window.SYN.BATTLE_KEYS = { lane: KEY_TO_LANE, lanes: LANE_KEYS };
+})();

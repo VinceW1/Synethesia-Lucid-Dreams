@@ -1,0 +1,374 @@
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ============================ MAIN MENU ============================ -->
+  <section id="screen-menu" class="screen" aria-label="Main menu">
+    <header class="menu-head">
+      <div class="eyebrow">A dream in four movements</div>
+      <h1 class="logo"><span>SYNESTHESIA</span></h1>
+      <div class="logo-sub">Lucid Dreams</div>
+      <p class="tagline">Slip beneath the surface. Keep the rhythm of a world that only exists while you sleep.</p>
+    </header>
+
+    <div class="top-right">
+      <div class="chip" title="Dream energy" aria-label="Dream energy"><span class="chip-star">✦</span><span id="energy-menu">0</span></div>
+      <button class="icon-btn" id="btn-mute-menu" aria-label="Toggle sound" title="Sound (M)">♪</button>
+      <button class="icon-btn" id="btn-settings-menu" aria-label="Open settings" title="Settings">◎</button>
+    </div>
+
+    <div class="play-ring" aria-hidden="true"></div>
+    <div class="menu-actions">
+      <button id="btn-play" class="play" aria-label="Play">
+        <span class="play-icon" aria-hidden="true">▶</span><span>Play</span>
+      </button>
+      <div class="menu-row three">
+        <button id="btn-map-menu" class="btn-ghost"><span aria-hidden="true">⌘</span> Dream Map</button>
+        <button id="btn-forge-menu" class="btn-ghost"><span aria-hidden="true">✦</span> Forge</button>
+        <button id="btn-how" class="btn-ghost"><span aria-hidden="true">◇</span> How to Play</button>
+      </div>
+      <div class="menu-note" id="audio-note">Tap the dream to wake the sound</div>
+    </div>
+
+    <footer class="menu-foot">
+      <span>Headphones recommended</span><span class="dot">·</span><span>Twelve chapters are waiting</span>
+    </footer>
+  </section>
+
+  <!-- ========================== DREAM GALLERY ========================== -->
+  <section id="screen-select" class="screen hidden" aria-label="Dream selection">
+    <div class="select-top">
+      <button id="btn-back-menu" class="btn-ghost small">← Back</button>
+      <div class="select-heading">The Dream Gallery</div>
+      <div class="top-right inline">
+        <div class="chip" aria-label="Dream energy"><span class="chip-star">✦</span><span id="energy-select">0</span></div>
+        <button id="btn-forge-select" class="btn-ghost small"><span aria-hidden="true">✦</span> Forge</button>
+      </div>
+    </div>
+
+    <aside class="dream-card" id="dream-card" aria-live="polite">
+      <div class="dc-top">
+        <span class="dc-num" id="dc-num">Dream 01</span>
+        <span class="dc-stars" id="dc-stars" aria-label="Base difficulty">★★★☆</span>
+      </div>
+      <h2 class="dc-name" id="dc-name">The Shadow Keep</h2>
+      <p class="dc-epithet" id="dc-epithet">Where the last banner burns</p>
+      <div class="dc-meta">
+        <span class="pill" id="dc-genre">Fantasy</span>
+        <span class="pill" id="dc-bpm">112 BPM</span>
+        <span class="pill" id="dc-key">D minor</span>
+      </div>
+      <p class="dc-desc" id="dc-desc"></p>
+      <div class="dc-section">
+        <div class="dc-row"><span>Intensity</span><em id="dc-intensity-note">The intended dream</em></div>
+        <div class="intensity" id="intensity-picker">
+          <button data-intensity="0">Dreamy</button>
+          <button data-intensity="1">Lucid</button>
+          <button data-intensity="2">Fever</button>
+        </div>
+      </div>
+      <div class="dc-chapters">
+        <div class="dc-chapter-bar"><i id="dc-chapter-fill"></i></div>
+        <div class="dc-best" id="dc-best">0 / 3 chapters cleared · 0 ★</div>
+      </div>
+      <button id="btn-enter-dream" class="btn-primary">
+        <span>Open Dream Map</span><kbd>⏎</kbd>
+      </button>
+    </aside>
+
+    <div class="select-hint">
+      <span class="hide-mobile">← → drift &nbsp;·&nbsp; ↑ ↓ intensity &nbsp;·&nbsp; Enter to open the map</span>
+      <span class="show-mobile">Swipe the ring · Tap a dream · Double-tap to open its map</span>
+    </div>
+  </section>
+
+  <!-- ============================ DREAM MAP ============================ -->
+  <section id="screen-map" class="screen hidden" aria-label="Dream map">
+    <div class="map-top">
+      <button id="btn-map-back" class="btn-ghost small">← Gallery</button>
+      <div class="map-heading">
+        <span>The Dream Map</span>
+        <em id="map-progress">0 / 12 chapters · 0 / 36 ★</em>
+      </div>
+      <div class="top-right inline">
+        <div class="chip" aria-label="Dream energy"><span class="chip-star">✦</span><span id="energy-map">0</span></div>
+        <button id="btn-forge-map" class="btn-ghost small"><span aria-hidden="true">✦</span> Forge</button>
+      </div>
+    </div>
+
+    <div class="map-tabs" id="map-tabs" role="tablist" aria-label="Choose a dream"></div>
+
+    <div class="map-content">
+      <div class="map-board" id="map-board">
+        <div class="map-trail" id="map-trail" aria-hidden="true"></div>
+        <div class="map-nodes" id="map-nodes"></div>
+        <div class="map-compass" aria-hidden="true">
+          <span>N</span>
+          <i></i>
+        </div>
+        <div class="map-region" id="map-region">The Shadow Keep</div>
+      </div>
+
+      <aside class="level-card" id="level-card" aria-live="polite">
+        <div class="lc-top">
+          <span class="lc-chapter" id="lc-chapter">Chapter 01</span>
+          <span class="lc-stars" id="lc-stars" aria-label="Chapter stars">☆☆☆</span>
+        </div>
+        <h2 id="lc-name">The Ashen Gate</h2>
+        <p class="lc-sub" id="lc-sub">A door that remembers fire</p>
+        <p class="lc-desc" id="lc-desc"></p>
+        <div class="lc-meta">
+          <span class="pill" id="lc-diff">Easy</span>
+          <span class="pill fight hidden" id="lc-fight">⚔ Combat</span>
+          <span class="pill" id="lc-best">Not yet dreamed</span>
+        </div>
+        <div class="lc-foot">
+          <div class="intensity compact" id="map-intensity">
+            <button data-intensity="0">Dreamy</button>
+            <button data-intensity="1">Lucid</button>
+            <button data-intensity="2">Fever</button>
+          </div>
+          <button id="btn-start-level" class="btn-primary"><span>Begin chapter</span><kbd>⏎</kbd></button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="map-hint">
+      <span class="hide-mobile">← → change chapter &nbsp;·&nbsp; ↑ ↓ change dream &nbsp;·&nbsp; Enter to begin &nbsp;·&nbsp; Esc to gallery</span>
+      <span class="show-mobile">Tap a chapter · Choose an intensity · Begin</span>
+    </div>
+  </section>
+
+  <!-- ============================== HUD =============================== -->
+  <div id="hud" class="hud hidden" aria-hidden="false">
+    <div class="hud-top">
+      <div class="hud-cell">
+        <div class="hud-k">Score</div>
+        <div class="hud-v" id="hud-score">0</div>
+      </div>
+      <div class="hud-mid">
+        <div class="hud-song"><span id="hud-world">The Shadow Keep</span><em id="hud-intensity">Lucid</em></div>
+        <div class="hud-bar"><div id="hud-progress"></div></div>
+      </div>
+      <div class="hud-cell right">
+        <div class="hud-k">Accuracy</div>
+        <div class="hud-v" id="hud-acc">100.0<span>%</span></div>
+      </div>
+      <button id="btn-pause" class="icon-btn" aria-label="Pause game" title="Pause (Esc)">❚❚</button>
+    </div>
+    <div class="hud-lucid" id="hud-lucid-wrap">
+      <span>Lucidity</span>
+      <div class="lucid-track"><div id="hud-lucid"></div></div>
+      <span id="hud-mult">×1.00</span>
+    </div>
+
+    <div id="combat" class="combat hidden" aria-live="polite">
+      <div class="combat-enemy">
+        <div class="combat-row">
+          <span class="combat-label">FOE</span>
+          <b id="combat-enemy">Gate Wraith</b>
+          <span class="combat-guard" id="combat-guard">SHIELD</span>
+        </div>
+        <div class="foe-track"><div id="combat-enemy-fill"></div><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="combat-player">
+        <div class="heart-row" id="combat-hearts" aria-label="Player health"></div>
+        <button id="btn-strike" class="strike" aria-label="Strike the enemy when the meter is full">
+          <span>Strike</span><small>SPACE</small><i id="strike-fill"></i>
+        </button>
+      </div>
+      <div class="combat-call" id="combat-call"></div>
+    </div>
+
+    <div id="judge" class="judge" aria-hidden="true"></div>
+    <div id="combo" class="combo" aria-hidden="true"><b>0</b><span>Combo</span></div>
+  </div>
+
+  <!-- ========================= TOUCH CONTROLS ========================= -->
+  <div id="touch" class="touch hidden" aria-hidden="true">
+    <div class="dpad" id="dpad" aria-label="Directional controls">
+      <button class="pad pad-up" data-lane="2" aria-label="Up"><span class="glyph">↑</span><span class="k">W</span></button>
+      <button class="pad pad-left" data-lane="0" aria-label="Left"><span class="glyph">←</span><span class="k">A</span></button>
+      <button class="pad pad-down" data-lane="1" aria-label="Down"><span class="glyph">↓</span><span class="k">S</span></button>
+      <button class="pad pad-right" data-lane="3" aria-label="Right"><span class="glyph">→</span><span class="k">D</span></button>
+    </div>
+    <button id="btn-strike-touch" class="strike-touch hidden" aria-label="Strike the enemy">STRIKE</button>
+  </div>
+
+  <!-- ============================= PAUSE ============================== -->
+  <div id="overlay-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Paused">
+    <div class="panel pause-panel">
+      <div class="eyebrow">The dream holds its breath</div>
+      <h2 class="panel-title">Paused</h2>
+      <p class="panel-sub" id="pause-sub">Take a breath. The current will wait.</p>
+      <div class="btn-stack">
+        <button id="btn-resume" class="btn-primary">Resume</button>
+        <button id="btn-restart" class="btn-soft">Restart this chapter</button>
+        <button id="btn-pause-map" class="btn-soft">Dream map</button>
+        <button id="btn-pause-select" class="btn-soft">Dream gallery</button>
+        <button id="btn-pause-menu" class="btn-ghost wide">Return to main menu</button>
+      </div>
+      <div class="panel-foot">Esc to resume · M to mute</div>
+    </div>
+  </div>
+
+  <!-- ============================ RESULTS ============================= -->
+  <div id="overlay-results" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Dream results">
+    <div class="panel result-panel">
+      <div class="result-head">
+        <div class="grade" id="res-grade"><span id="res-grade-letter">S</span></div>
+        <div>
+          <div class="eyebrow left" id="res-eyebrow">Chapter complete</div>
+          <h2 class="panel-title" id="res-title">The Shadow Keep</h2>
+          <p class="panel-sub" id="res-note">You woke the old magic.</p>
+        </div>
+      </div>
+      <div class="res-stars" id="res-stars" aria-label="Stars earned"><span>★</span><span>★</span><span>★</span></div>
+      <div class="record hidden" id="res-record">✦ New chapter record</div>
+      <div class="result-score"><span id="res-score">0</span><em>points</em></div>
+      <div class="result-grid">
+        <div class="stat"><dt>Accuracy</dt><dd id="res-acc">100%</dd></div>
+        <div class="stat"><dt>Max combo</dt><dd id="res-combo">0</dd></div>
+        <div class="stat perfect"><dt>Perfect</dt><dd id="res-perfect">0</dd></div>
+        <div class="stat"><dt>Good</dt><dd id="res-good">0</dd></div>
+        <div class="stat"><dt>Nice</dt><dd id="res-nice">0</dd></div>
+        <div class="stat miss"><dt>Missed</dt><dd id="res-miss">0</dd></div>
+      </div>
+      <div class="res-combat hidden" id="res-combat">
+        <span id="res-combat-label">The gate is quiet</span>
+        <b id="res-combat-value">VICTORY</b>
+      </div>
+      <div class="reward"><span>Dream energy earned</span><b id="res-energy">+0</b></div>
+      <div class="btn-row">
+        <button id="btn-res-next" class="btn-primary">Next chapter</button>
+        <button id="btn-res-retry" class="btn-soft">Retry</button>
+        <button id="btn-res-map" class="btn-ghost">Dream map</button>
+        <button id="btn-res-menu" class="btn-ghost">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================= FORGE ============================= -->
+  <div id="overlay-shop" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Dream Forge">
+    <div class="panel shop-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow left">Lucid goods</div>
+          <h2 class="panel-title">The Dream Forge</h2>
+          <p class="panel-sub">Spend the energy of finished dreams. Everything is cosmetic, except grace — which only softens the edges.</p>
+        </div>
+        <div class="panel-head-right">
+          <div class="chip" aria-label="Dream energy"><span class="chip-star">✦</span><span id="shop-energy">0</span></div>
+          <button id="btn-shop-close" class="icon-btn" aria-label="Close forge">✕</button>
+        </div>
+      </div>
+      <div class="shop-tabs" id="shop-tabs" role="tablist">
+        <button data-cat="companion" class="on" role="tab">Companions</button>
+        <button data-cat="effect" role="tab">Dream Effects</button>
+        <button data-cat="theme" role="tab">Themes</button>
+        <button data-cat="upgrade" role="tab">Upgrades</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <div class="panel-foot">Finish a chapter to earn energy. Upgrades are permanent. Shift-click nothing — just enjoy.</div>
+    </div>
+  </div>
+
+  <!-- ============================ SETTINGS =========================== -->
+  <div id="overlay-settings" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="panel settings-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow left">Comfort</div>
+          <h2 class="panel-title">Settings</h2>
+        </div>
+        <button id="btn-settings-close" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">Music</div><div class="setting-sub">Procedural, generated live</div></div>
+        <div class="slider"><input type="range" id="vol-music" min="0" max="100" step="1" aria-label="Music volume"><output id="out-music">65</output></div>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">Effects</div><div class="setting-sub">Hits, judgments, interface</div></div>
+        <div class="slider"><input type="range" id="vol-sfx" min="0" max="100" step="1" aria-label="Effects volume"><output id="out-sfx">80</output></div>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">Sound</div><div class="setting-sub">Mute everything (M anywhere)</div></div>
+        <button class="toggle" id="toggle-mute" aria-label="Toggle mute" aria-pressed="false"></button>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">Gentle motion</div><div class="setting-sub">Fewer particles and no screen shake</div></div>
+        <button class="toggle" id="toggle-motion" aria-label="Toggle gentle motion" aria-pressed="false"></button>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">On-screen pad</div><div class="setting-sub">A D-pad arranged exactly like WASD and the arrows</div></div>
+        <button class="toggle" id="toggle-touch" aria-label="Toggle on-screen controls" aria-pressed="false"></button>
+      </div>
+      <div class="setting">
+        <div><div class="setting-label">Dream record</div><div class="setting-sub">Erase energy, stars, unlocks and best scores</div></div>
+        <button class="text-btn" id="btn-reset">Erase</button>
+      </div>
+      <div class="panel-foot">Synesthesia runs entirely in this file. Nothing is uploaded. Right-click menus are disabled.</div>
+    </div>
+  </div>
+
+  <!-- =========================== HOW TO PLAY ========================== -->
+  <div id="overlay-how" class="overlay hidden" role="dialog" aria-modal="true" aria-label="How to play">
+    <div class="panel how-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow left">A small manual</div>
+          <h2 class="panel-title">How to Dream</h2>
+        </div>
+        <button id="btn-how-close" class="icon-btn" aria-label="Close how to play">✕</button>
+      </div>
+      <div class="how-grid">
+        <div class="how-block">
+          <h3>Play the arrows</h3>
+          <p>Notes drift toward the paper gate. Press the matching direction as a note crosses it. The physical keys and the on-screen pad share the same layout.</p>
+          <div class="keys" aria-label="W is up, A is left, S is down, D is right">
+            <span class="key key-w">W<em>↑</em></span>
+            <span class="key key-a">A<em>←</em></span>
+            <span class="key key-s">S<em>↓</em></span>
+            <span class="key key-d">D<em>→</em></span>
+          </div>
+        </div>
+        <div class="how-block">
+          <h3>Judgment</h3>
+          <div class="judge-legend">
+            <div class="jl perfect"><span>Perfect</span><b>±58 ms</b></div>
+            <div class="jl good"><span>Good</span><b>±105 ms</b></div>
+            <div class="jl nice"><span>Nice</span><b>±158 ms</b></div>
+            <div class="jl miss"><span>Miss</span><b>too late</b></div>
+          </div>
+        </div>
+        <div class="how-block">
+          <h3>Fight the Keep</h3>
+          <p>Every clean note is a sword strike. Misses hurt you. Build combos to shield against the foe, then press <b>Space</b> or tap <b>Strike</b> when the meter is full. Empty its health bar to finish the chapter.</p>
+        </div>
+        <div class="how-block">
+          <h3>Follow the map</h3>
+          <p>Each dream holds three chapters. Clear one to open the next; earn stars for accuracy and victory. Touch players can toggle the D-pad in Settings, and right-click menus are disabled everywhere.</p>
+        </div>
+      </div>
+      <div class="btn-row"><button id="btn-how-ok" class="btn-primary">Back to the dream</button></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="rotate-hint" role="dialog" aria-label="Rotate your device">
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">↻</div>
+      <div class="eyebrow">A portrait dream</div>
+      <h2>Turn the dream upright</h2>
+      <p>Synesthesia is drawn for a tall screen. Rotate your device back to portrait, then resume the dream.</p>
+    </div>
+  </div>
+</div>
+
+<script>
