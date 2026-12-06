@@ -428,6 +428,14 @@
         var node = document.querySelector(q);
         if (node) text[q] = node.textContent;
       });
+    /* The Ward and Mana wrappers are rewritten wholesale by this dream, so
+       save their markup and title as well as the values nested inside them. */
+    var chrome = {};
+    ['.hud-defense', '.hud-mana'].forEach(function (q) {
+      var node = document.querySelector(q);
+      if (node) chrome[q] = { html: node.innerHTML, title: node.getAttribute('title') || '' };
+    });
+    window.SYN.__battleHudChrome = chrome;
     window.SYN.__battleHudCopy = copy;
     window.SYN.__battleHudClasses = classes;
     window.SYN.__battleHudText = text;

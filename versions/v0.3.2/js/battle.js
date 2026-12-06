@@ -1283,8 +1283,9 @@
     }
     var g = this.geomFor(side);
     this.shake = Math.max(this.shake, 10);
+    /* One hand falling is a loss for that hand, not for the run: use the
+       warning voice, never the fail sting that means the dream is over. */
     this.audio.sfx('warning', { gain: .8 });
-    this.audio.sfx('fail', { gain: .3 });
     this.rings.push({
       x: g.cx, y: g.cy, r: g.ar, to: g.R * 1.35,
       life: .9, max: .9, color: '#ff6b85', width: 2
@@ -1799,8 +1800,6 @@
       if (still.length === 1) {
         winSub = 'The ' + (still[0] === 'p1' ? 'left' : 'right') +
           ' hand held — the other fell, but the shared core is broken.';
-      } else if (still.length === 2) {
-        winSub = 'Two hands, one core. Both dreamers are still standing.';
       }
     }
     UI.callout(this.enc.winTitle || 'DREAM CLEARED', winSub, 'attack', 2600);

@@ -246,11 +246,6 @@
     </div>
     <div class="hud-top">
       <div class="hud-panel energy-panel">
-        <div class="energy-solo">
-          <div class="hud-label"><span>Lucid energy</span><b id="energy-value">100</b></div>
-          <div class="meter energy-meter"><i id="energy-fill"></i><span class="notch at66"></span><span class="notch at25"></span></div>
-          <div class="hud-sub"><span id="energy-state">Lucid</span></div>
-        </div>
         <!-- Split screen: each hand has its own lucid energy. A hand at zero
              is down; the other hand keeps fighting the same boss. -->
         <div class="coop-energy" id="coop-energy" aria-label="Each hand's lucid energy">
@@ -268,7 +263,11 @@
             <em id="energy-state-p2">Steady</em>
           </div>
         </div>
-        <div class="hud-sub hud-ward"><span class="hud-defense" title="Ward charge: absorbs a broken block. A full ward absorbs the next break cleanly.">Ward <span class="defense-mini"><i id="defense-fill"></i></span> <b id="defense-value">0</b></span></div>
+        <div class="energy-solo">
+          <div class="hud-label"><span>Lucid energy</span><b id="energy-value">100</b></div>
+          <div class="meter energy-meter"><i id="energy-fill"></i><span class="notch at66"></span><span class="notch at25"></span></div>
+          <div class="hud-sub"><span id="energy-state">Lucid</span><span class="hud-defense" title="Ward charge: absorbs a broken block. A full ward absorbs the next break cleanly.">Ward <span class="defense-mini"><i id="defense-fill"></i></span> <b id="defense-value">0</b></span></div>
+        </div>
         <div class="hud-mana" id="mana-row" title="Mana: fuels the Lucent Wave. At 100 the next clean strike unleashes it on every target.">
           <span>Mana</span>
           <div class="meter mana-meter"><i id="mana-fill"></i></div>

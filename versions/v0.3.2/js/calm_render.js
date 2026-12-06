@@ -61,6 +61,19 @@
         if (target) target.textContent = words[w];
       }
     }
+    /* Ward and Mana are rebuilt with different labels by the calm dream, so
+       restore their original markup and title, not just the values. */
+    var chrome = window.SYN.__battleHudChrome;
+    if (chrome) {
+      for (var cq in chrome) {
+        var chromeNode = document.querySelector(cq);
+        if (chromeNode) {
+          chromeNode.innerHTML = chrome[cq].html;
+          if (chrome[cq].title) chromeNode.setAttribute('title', chrome[cq].title);
+          else chromeNode.removeAttribute('title');
+        }
+      }
+    }
     var spoon = document.querySelector('.key-cluster.compact .key-single');
     if (spoon) spoon.removeAttribute('title');
     var screen = U.$id('screen-battle');

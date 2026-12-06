@@ -232,11 +232,15 @@ body.is-touch .battle-screen.is-coop .coop-keys { display: none; }
 
 /* ── v0.3.2: one lucid-energy bar per hand ──────────────────────────────── */
 .coop-energy { display: none; }
-.battle-screen.is-coop .energy-solo { display: none; }
+/* In a split fight the solo label, meter and state step aside for the two
+   hand rows, but the shared Ward row stays in its original sub-row. Only the
+   non-calm co-op screen hides them, so Dream 02's shared bar is untouched. */
+.battle-screen.is-coop:not(.is-calm) .energy-solo .hud-label,
+.battle-screen.is-coop:not(.is-calm) .energy-solo > .meter,
+.battle-screen.is-coop:not(.is-calm) .energy-solo #energy-state { display: none; }
 .battle-screen.is-coop .coop-energy { display: block; }
 /* Dream 02 keeps its single shared harmony bar even when a second hand is
    recruited: its rings are one ring and its stamina is not per player. */
-.battle-screen.is-coop.is-calm .energy-solo { display: block; }
 .battle-screen.is-coop.is-calm .coop-energy { display: none; }
 
 .coop-energy-head {
@@ -272,7 +276,6 @@ body.is-touch .battle-screen.is-coop .coop-keys { display: none; }
 .coop-energy-row.is-down b,
 .coop-energy-row.is-down em { color: #ff8d9c; }
 .coop-energy-row.is-down .meter { opacity: .5; }
-.hud-ward { margin-top: 5px; }
 .coop-result-line {
   margin-top: 10px; font-family: var(--font-mono); font-size: 9px;
   letter-spacing: .08em; color: rgba(232, 226, 214, .72);
@@ -291,7 +294,6 @@ body.is-touch .battle-screen.is-coop .coop-keys { display: none; }
   .battle-screen.is-coop .coop-energy-row { margin-top: 2px; }
   .battle-screen.is-coop .coop-energy-row b { font-size: 12px; }
   .battle-screen.is-coop .coop-energy-row em { display: none; }
-  .battle-screen.is-coop .hud-ward { margin-top: 3px; }
 }
 
 /* ── the recovery panel: a screen, not a dialog ─────────────────────────── */

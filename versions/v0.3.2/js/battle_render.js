@@ -19,18 +19,20 @@
     var phase = this.section ? this.section.type : 'intro';
     var rel = this.section && this.section.start != null ? beat - this.section.start : 0;
 
-    /* energy — one bar solo, one per hand in a split fight */
-    var soloEnergy = this.coop ? Math.max(this.energyOf('p1'), this.energyOf('p2')) : this.energy;
-    if (h.energyFill) {
-      h.energyFill.style.transform = 'scaleX(' + U.clamp(soloEnergy / 100, 0, 1) + ')';
-      h.energyFill.classList.toggle('is-warn', soloEnergy <= 66 && soloEnergy > 25);
-      h.energyFill.classList.toggle('is-critical', soloEnergy <= 25);
-    }
-    U.setText(h.energyValue, String(Math.ceil(soloEnergy)));
-    U.setText(h.energyState, soloEnergy <= 25 ? 'Critical' : soloEnergy <= 66 ? 'Flickering' : 'Steady');
+    /* energy — one bar solo, one per hand in a split fight. The solo bar is
+       hidden in co-op, so do not write to it every frame. */
     if (this.coop) {
       this.syncSideEnergy('p1');
       this.syncSideEnergy('p2');
+    } else {
+      var soloEnergy = this.energy;
+      if (h.energyFill) {
+        h.energyFill.style.transform = 'scaleX(' + U.clamp(soloEnergy / 100, 0, 1) + ')';
+        h.energyFill.classList.toggle('is-warn', soloEnergy <= 66 && soloEnergy > 25);
+        h.energyFill.classList.toggle('is-critical', soloEnergy <= 25);
+      }
+      U.setText(h.energyValue, String(Math.ceil(soloEnergy)));
+      U.setText(h.energyState, soloEnergy <= 25 ? 'Critical' : soloEnergy <= 66 ? 'Flickering' : 'Steady');
     }
     U.setText(h.defenseValue, String(Math.round(this.defense)));
     if (h.defenseFill) h.defenseFill.style.transform = 'scaleX(' + U.clamp(this.defense / 100, 0, 1) + ')';
