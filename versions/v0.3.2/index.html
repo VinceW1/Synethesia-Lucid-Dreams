@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05060d">
+<meta name="description" content="Synesthesia // Lucid Dreams — a rhythm-RPG of dreams. A dark knight fantasy, and a calm garden and hearth where the evening keeps time.">
+<title>Synesthesia // Lucid Dreams — Dusk &amp; Embers</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/calm.css">
+<!-- Last, so the safe-area and fit rules win over the base sheet. -->
+<link rel="stylesheet" href="css/layout.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="The dream. A sleeping figure in a moonlit room, or a ruined cathedral where a slime knight attacks in four directions."></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="sleep-tint" class="sleep-tint" aria-hidden="true"></div>
+  <div id="warning-edge" class="warning-edge" aria-hidden="true"></div>
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <!-- ══════════════════════════════ MAIN MENU ══════════════════════════════ -->
+  <section id="screen-menu" class="screen menu-screen" aria-label="Main menu">
+    <header class="brand">
+      <p class="eyebrow">A dreaming rhythm</p>
+      <h1 class="wordmark">SYNESTHESIA</h1>
+      <p class="wordmark-sub"><span>Lucid Dreams</span><i></i><em>Vertical slice</em></p>
+    </header>
+
+    <button id="btn-sound" class="icon-btn sound-btn" aria-label="Toggle sound" title="Sound (M)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18V6L7.4 9.5H4Z"/><path class="wave" d="M15.5 8.5c1.2 1 1.2 6 0 7"/><path class="wave" d="M18.2 6.3c2.6 2.3 2.6 8.1 0 10.4"/></svg>
+    </button>
+
+    <nav class="menu-actions" aria-label="Main menu actions">
+      <button id="btn-start" class="menu-primary">
+        <span class="mp-orb" aria-hidden="true"><i></i></span>
+        <span class="mp-copy">
+          <span class="mp-kicker">Sleep deeper</span>
+          <span class="mp-label">Synthesize Lucid Energy</span>
+        </span>
+        <span class="mp-arrow" aria-hidden="true">→</span>
+      </button>
+      <div class="menu-secondary">
+        <button id="btn-tutorial" class="menu-link">Tutorial <kbd>T</kbd></button>
+        <button id="btn-settings" class="menu-link">Settings <kbd>S</kbd></button>
+        <button id="btn-credits" class="menu-link">Credits <kbd>C</kbd></button>
+        <button id="btn-coop" class="menu-link" aria-pressed="false">Recruit a second synthesizer</button>
+      </div>
+      <p class="menu-dreams" id="coop-status">One dreamer on the bench.</p>
+      <p class="menu-hint" id="menu-hint">The dreamer is listening. Press <kbd>Enter</kbd> to descend.</p>
+    <p class="menu-dreams" id="menu-dreams">Two dreams are awake — <b>Dark Knight Fantasy</b> and <b>Harvest &amp; Hearth</b>. Three more sleep behind the veil.</p>
+    </nav>
+
+    <footer class="menu-foot">
+      <span class="foot-keys" id="foot-keys"><b>W</b><b>A</b><b>S</b><b>D</b> <em>strike</em><span class="sep">·</span><b>F</b> <em>lock</em><span class="sep">·</span><b>Enter</b> <em>breathe</em></span>
+      <span class="foot-note">Headphones recommended</span>
+    </footer>
+  </section>
+
+  <!-- ═════════════════════════════ LUCID SELECTOR ═════════════════════════════ -->
+  <section id="screen-select" class="screen select-screen is-hidden" aria-label="Dream selector">
+    <header class="select-top">
+      <button id="btn-back-menu" class="ghost-btn">← <span>The sleeper</span></button>
+      <div class="select-title">
+        <span class="eyebrow">The lucid selector</span>
+        <h2>Choose a dream</h2>
+      </div>
+      <div class="sort-wrap">
+        <span class="sort-label">Order</span>
+        <div id="sort-chips" class="chips" role="tablist" aria-label="Sort dreams">
+          <button data-sort="difficulty" class="on" role="tab" aria-selected="true">Difficulty</button>
+          <button data-sort="genre" role="tab" aria-selected="false">Genre</button>
+          <button data-sort="calm" role="tab" aria-selected="false">Calmness</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="select-stage">
+      <div class="carousel-space" aria-hidden="true"></div>
+      <aside id="dream-card" class="dream-card">
+        <div class="dc-head">
+          <span id="dc-index" class="dc-index">Dream 01</span>
+          <span id="dc-stars" class="dc-stars" aria-label="Difficulty"></span>
+        </div>
+        <h2 id="dc-title">Dark Knight Fantasy</h2>
+        <p id="dc-epithet" class="dc-epithet">Where the last oath is kept</p>
+        <div id="dc-pills" class="dc-pills"></div>
+        <p id="dc-desc" class="dc-desc"></p>
+        <dl class="dc-meta">
+          <div><dt>Calmness</dt><dd id="dc-calm" class="calm-dots"></dd></div>
+          <div><dt>Tempo</dt><dd id="dc-bpm"></dd></div>
+          <div><dt>Genre</dt><dd id="dc-genre"></dd></div>
+        </dl>
+        <div class="dc-route">
+          <div class="dc-route-head">
+            <span>The road</span>
+            <b id="dc-route-status">Unbeaten</b>
+          </div>
+          <div id="route-chips" class="route-chips" role="radiogroup" aria-label="Enemy on the Dark Knight road"></div>
+          <div class="dc-route-foot">
+            <span id="dc-route-blurb" class="dc-route-blurb"></span>
+            <button id="btn-armoury" class="armoury-link" type="button">Armoury <kbd>I</kbd></button>
+          </div>
+        </div>
+        <button id="btn-enter" class="cta"><span>Enter the dream</span><kbd>⏎</kbd></button>
+        <p id="dc-note" class="dc-note"></p>
+      </aside>
+
+      <aside id="dream-map" class="dream-map" aria-label="The lucid map">
+        <header class="dm-head">
+          <span class="eyebrow">The lucid map</span>
+          <span id="dm-stage" class="dm-stage">The Moat</span>
+        </header>
+        <div class="dm-body">
+          <svg class="dm-canvas" id="dm-canvas" viewBox="0 0 260 300" role="img" aria-label="Map of the first lucid region, ten ranks of the Dark Knight road">
+            <path class="dm-river" d="M14 214 C60 198 74 240 116 236 S196 276 250 262" />
+            <path class="dm-river dm-river-2" d="M18 246 C64 232 88 268 128 266 S206 300 254 290" />
+            <path class="dm-road" d="M40 88 L96 118 L132 96 L186 128 L224 108" />
+            <path class="dm-road dm-road-2" d="M96 118 L108 176 L170 196 L186 128" />
+            <path class="dm-bridge" d="M96 200 L124 200" />
+            <path class="dm-wall" d="M28 60 L28 250" />
+            <circle class="dm-moat" cx="138" cy="98" r="40" />
+            <g class="dm-node is-playable is-current" data-node="darkknight" tabindex="0" role="button" aria-label="Dark Knight Fantasy — Enemies I to X">
+              <circle class="dm-halo" cx="138" cy="98" r="26" />
+              <circle class="dm-ring" cx="138" cy="98" r="17" />
+              <circle class="dm-core" cx="138" cy="98" r="8" />
+              <text x="138" y="54">Dark Knight Fantasy</text>
+              <text class="dm-sub" x="138" y="66">Enemies I–X</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="goblins" tabindex="0" role="button" aria-label="Skarn's Pack — F rank, the goblin toll">
+              <circle class="dm-halo" cx="186" cy="128" r="14" />
+              <circle class="dm-ring" cx="186" cy="128" r="9" />
+              <circle class="dm-core" cx="186" cy="128" r="3.5" />
+              <text x="186" y="148">Goblin toll</text>
+              <text class="dm-sub" x="186" y="158">F rank</text>
+            </g>
+                        <g class="dm-node dm-foe is-playable" data-enemy="skeleton" tabindex="0" role="button" aria-label="The Bone Choir — F plus, the hollow nave">
+              <circle class="dm-halo" cx="224" cy="108" r="13" />
+              <circle class="dm-ring" cx="224" cy="108" r="8" />
+              <circle class="dm-core" cx="224" cy="108" r="3" />
+              <text x="224" y="88">Bone Choir</text>
+              <text class="dm-sub" x="224" y="144">F+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="widow" tabindex="0" role="button" aria-label="The Bell Widow — E minus rank, the rope bridge">
+              <circle class="dm-halo" cx="92" cy="118" r="10" />
+              <circle class="dm-ring" cx="92" cy="118" r="6.5" />
+              <circle class="dm-core" cx="92" cy="118" r="2.6" />
+              <text x="92" y="136">Bell Widow</text>
+              <text class="dm-sub" x="92" y="144">E− rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="verger" tabindex="0" role="button" aria-label="The Iron Verger — E rank, the bell tower">
+              <circle class="dm-halo" cx="108" cy="176" r="10" />
+              <circle class="dm-ring" cx="108" cy="176" r="6.5" />
+              <circle class="dm-core" cx="108" cy="176" r="2.6" />
+              <text x="108" y="194">Iron Verger</text>
+              <text class="dm-sub" x="108" y="202">E rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="mirror" tabindex="0" role="button" aria-label="The Mirror Knight — E plus rank, the glass hall">
+              <circle class="dm-halo" cx="154" cy="146" r="10" />
+              <circle class="dm-ring" cx="154" cy="146" r="6.5" />
+              <circle class="dm-core" cx="154" cy="146" r="2.6" />
+              <text x="150" y="164">Mirror Knight</text>
+              <text class="dm-sub" x="150" y="172">E+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="stag" tabindex="0" role="button" aria-label="The Briar Stag — D minus rank, the thistle wood">
+              <circle class="dm-halo" cx="170" cy="196" r="10" />
+              <circle class="dm-ring" cx="170" cy="196" r="6.5" />
+              <circle class="dm-core" cx="170" cy="196" r="2.6" />
+              <text x="170" y="214">Briar Stag</text>
+              <text class="dm-sub" x="170" y="222">D− rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="wraith" tabindex="0" role="button" aria-label="The Lantern Wraith — D rank, the drowned fen">
+              <circle class="dm-halo" cx="198" cy="168" r="10" />
+              <circle class="dm-ring" cx="198" cy="168" r="6.5" />
+              <circle class="dm-core" cx="198" cy="168" r="2.6" />
+              <text x="216" y="178">Lantern Wraith</text>
+              <text class="dm-sub" x="216" y="186">D rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="duchess" tabindex="0" role="button" aria-label="The Drowned Duchess — D plus rank, the flooded court">
+              <circle class="dm-halo" cx="226" cy="232" r="10" />
+              <circle class="dm-ring" cx="226" cy="232" r="6.5" />
+              <circle class="dm-core" cx="226" cy="232" r="2.6" />
+              <text x="218" y="250">Drowned Duchess</text>
+              <text class="dm-sub" x="218" y="258">D+ rank</text>
+            </g>
+            <g class="dm-node dm-foe is-playable" data-enemy="oath" tabindex="0" role="button" aria-label="The Last Oath — C minus rank, the oathgate">
+              <circle class="dm-halo" cx="244" cy="268" r="10" />
+              <circle class="dm-ring" cx="244" cy="268" r="6.5" />
+              <circle class="dm-core" cx="244" cy="268" r="2.6" />
+              <text x="238" y="286">Last Oath</text>
+              <text class="dm-sub" x="238" y="294">C− rank</text>
+            </g>
+            <g class="dm-node is-dormant" data-node="carousel" tabindex="0" role="button" aria-label="Candy Carousel — dormant">
+              <circle class="dm-ring" cx="54" cy="140" r="11" />
+              <text x="54" y="162">Candy Carousel</text>
+            </g>
+            <g class="dm-node is-dormant" data-node="umbral" tabindex="0" role="button" aria-label="Umbral Tide — dormant">
+              <circle class="dm-ring" cx="212" cy="190" r="11" />
+              <text x="212" y="212">Umbral Tide</text>
+            </g>
+            <g class="dm-node is-dormant" data-node="clockwork" tabindex="0" role="button" aria-label="Clockwork Colossus — dormant">
+              <circle class="dm-ring" cx="70" cy="70" r="10" />
+              <text x="70" y="46">Clockwork Colossus</text>
+            </g>
+            <g class="dm-sleeper" aria-hidden="true">
+              <circle cx="40" cy="264" r="6" />
+              <circle class="dm-sleeper-2" cx="40" cy="264" r="11" />
+            </g>
+          </svg>
+          <ol class="dm-legend">
+            <li class="is-playable"><i></i>Playable</li>
+            <li class="is-dormant"><i></i>Dormant</li>
+            <li class="is-current"><i></i>Selected</li>
+          </ol>
+        </div>
+        <p class="dm-note">Ten ranks of the Dark Knight road are open. Nine more dreams are still asleep.</p>
+      </aside>
+    </div>
+
+    <div class="select-bottom">
+      <p class="select-hint">
+        <span class="hint-kb">Drag the ring <span class="sep">·</span> ← → turn <span class="sep">·</span> Enter to descend</span>
+        <span class="hint-touch">Drag to spin <span class="sep">·</span> Tap a dream to descend</span>
+      </p>
+      <div class="select-tools">
+        <button id="btn-select-settings" class="icon-btn small" aria-label="Settings" title="Settings">⚙</button>
+        <button id="btn-select-sound" class="icon-btn small" aria-label="Toggle sound" title="Sound (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18V6L7.4 9.5H4Z"/><path class="wave" d="M15.5 8.5c1.2 1 1.2 6 0 7"/><path class="wave" d="M18.2 6.3c2.6 2.3 2.6 8.1 0 10.4"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ BATTLE HUD ═══════════════════════════════ -->
+  <section id="screen-battle" class="screen battle-screen is-hidden" aria-label="Battle">
+    <!-- Issue #5: when a pause or restart leaves no way back because a panel
+         scrolled or a button sat under the browser chrome, this is the exit.
+         It is revealed only when the battle has no live scene to drive it. -->
+    <div id="battle-recover" class="battle-recover" role="alert" aria-live="polite">
+      <p>This dream lost its thread.</p>
+      <div class="battle-recover-actions">
+        <button id="btn-battle-recover" class="cta">Leave the dream</button>
+        <button id="btn-battle-reopen" class="ghost-btn">Try it again</button>
+      </div>
+    </div>
+    <div class="hud-top">
+      <div class="hud-panel energy-panel">
+        <div class="energy-solo">
+          <div class="hud-label"><span>Lucid energy</span><b id="energy-value">100</b></div>
+          <div class="meter energy-meter"><i id="energy-fill"></i><span class="notch at66"></span><span class="notch at25"></span></div>
+          <div class="hud-sub"><span id="energy-state">Lucid</span></div>
+        </div>
+        <!-- Split screen: each hand has its own lucid energy. A hand at zero
+             is down; the other hand keeps fighting the same boss. -->
+        <div class="coop-energy" id="coop-energy" aria-label="Each hand's lucid energy">
+          <div class="coop-energy-head"><span>Lucid energy</span><em>each hand</em></div>
+          <div class="coop-energy-row" id="coop-energy-p1">
+            <span class="ce-name">P1</span>
+            <div class="meter energy-meter"><i id="energy-fill-p1"></i><span class="notch at66"></span><span class="notch at25"></span></div>
+            <b id="energy-value-p1">100</b>
+            <em id="energy-state-p1">Steady</em>
+          </div>
+          <div class="coop-energy-row" id="coop-energy-p2">
+            <span class="ce-name">P2</span>
+            <div class="meter energy-meter"><i id="energy-fill-p2"></i><span class="notch at66"></span><span class="notch at25"></span></div>
+            <b id="energy-value-p2">100</b>
+            <em id="energy-state-p2">Steady</em>
+          </div>
+        </div>
+        <div class="hud-sub hud-ward"><span class="hud-defense" title="Ward charge: absorbs a broken block. A full ward absorbs the next break cleanly.">Ward <span class="defense-mini"><i id="defense-fill"></i></span> <b id="defense-value">0</b></span></div>
+        <div class="hud-mana" id="mana-row" title="Mana: fuels the Lucent Wave. At 100 the next clean strike unleashes it on every target.">
+          <span>Mana</span>
+          <div class="meter mana-meter"><i id="mana-fill"></i></div>
+          <b id="mana-value">0</b>
+        </div>
+      </div>
+
+      <div class="hud-panel boss-panel">
+        <div class="boss-head">
+          <span id="boss-kicker" class="boss-kicker">Moonlit ruin</span>
+          <span class="boss-title"><b id="boss-name">Sir Gloop</b><em id="boss-title">the Moat Knight</em></span>
+          <span id="boss-splits" class="boss-splits">Twice split</span>
+        </div>
+        <div class="meter boss-meter"><i id="boss-fill"></i><span class="notch at50"></span><span class="notch at25"></span></div>
+        <div class="boss-foot">
+          <span id="boss-hp">900 / 900</span>
+          <span id="boss-shield" class="boss-shield hidden">Shielded · −20%</span>
+          <span class="boss-splits-label" id="boss-splits-label">splits at 50% &amp; 25%</span>
+        </div>
+        <div id="minion-rail" class="minion-rail" aria-label="Splintered slimes"></div>
+      </div>
+
+      <div class="hud-panel phase-panel">
+        <span class="phase-kicker">Phase</span>
+        <b id="phase-name">Defense</b>
+        <span id="phase-beat">Bar 1</span>
+        <div class="phase-pips" id="phase-pips" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="hud-left">
+      <div id="combo-wrap" class="combo-wrap">
+        <b id="combo-value">0</b>
+        <span>combo</span>
+        <em id="combo-mult">×1.00</em>
+      </div>
+    </div>
+
+    <div id="judge" class="judge" aria-live="polite"></div>
+    <!-- Split screen judges each hand over its own ring. -->
+    <div id="judge-p1" class="judge judge-side judge-p1" aria-hidden="true"></div>
+    <div id="judge-p2" class="judge judge-side judge-p2" aria-hidden="true"></div>
+    <div id="center-callout" class="center-callout" aria-live="polite"></div>
+    <div id="warning" class="warning" aria-live="assertive"></div>
+    <p id="battle-live" class="sr-only" aria-live="polite"></p>
+    <div id="potion-feed" class="potion-feed" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="lock-panel" id="lock-panel">
+        <span class="lock-kicker" id="lock-kicker">Target lock</span>
+        <div class="lock-line"><i id="lock-reticle" aria-hidden="true"></i><b id="lock-name">Sir Gloop</b></div>
+        <span class="lock-hint" id="lock-hint">Tap <kbd>LOCK</kbd> or <kbd>F</kbd> to cycle · hold to return</span>
+      </div>
+
+      <!-- Co-op names both hands once; the two rings print their own caps. -->
+      <div class="coop-keys" id="coop-keys" aria-hidden="true">
+        <span class="coop-hand is-left"><b>P1</b> W A S D · F <em>left ring</em></span>
+        <span class="coop-hand is-right"><b>P2</b> I J K L · H <em>right ring</em></span>
+      </div>
+
+      <div class="key-row" id="key-row" aria-hidden="true">
+        <div class="key-cluster">
+          <div class="key-grid">
+            <i data-key="W" data-lane="U">W</i><i data-key="A" data-lane="L">A</i><i data-key="S" data-lane="D">S</i><i data-key="D" data-lane="R">D</i>
+          </div>
+          <div class="key-copy"><b>Block · Strike</b><span>on the approach ring</span></div>
+        </div>
+        <div class="key-cluster compact">
+          <i data-key="F" class="key-single">F</i>
+          <div class="key-copy"><b>Lock</b><span>tap / hold</span></div>
+        </div>
+      </div>
+
+      <div class="touch-lock">
+        <button id="btn-touch-lock" class="touch-lock-btn" aria-label="Target lock. Tap to cycle targets, hold to return to the boss.">
+          <span>LOCK</span><small>tap / hold</small>
+        </button>
+      </div>
+    </div>
+
+    <button id="btn-pause" class="icon-btn pause-btn" aria-label="Pause" title="Pause (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13"/></svg>
+    </button>
+
+    <p class="swipe-hint">Swipe toward a sigil — or tap it</p>
+    <div id="coop-seam" class="coop-seam" aria-hidden="true"></div>
+  </section>
+
+  <!-- ═══════════════════════════════ PAUSE ═══════════════════════════════════ -->
+  <div id="overlay-pause" class="overlay" role="dialog" aria-modal="true" aria-label="Paused" aria-hidden="true">
+    <div class="panel narrow">
+      <p class="eyebrow">The dream holds its breath</p>
+      <h2 class="panel-title">Paused</h2>
+      <p class="panel-copy" id="pause-copy">Take a breath. The current will wait.</p>
+      <div class="panel-actions">
+        <button id="btn-resume" class="cta">Resume <kbd>Esc</kbd></button>
+        <button id="btn-restart" class="soft-btn">Restart this dream</button>
+        <button id="btn-pause-settings" class="ghost-btn">Settings</button>
+        <button id="btn-quit" class="ghost-btn">Return to the dream selector</button>
+        <button id="btn-pause-menu" class="ghost-btn">Back to the sleeper</button>
+      </div>
+      <p class="panel-foot">Your timing offset is applied to every strike.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ RESULTS ══════════════════════════════════ -->
+  <div id="overlay-results" class="overlay" role="dialog" aria-modal="true" aria-label="Dream result" aria-hidden="true">
+    <div class="panel result-panel">
+      <div class="result-head">
+        <div class="grade-badge" id="res-grade">S</div>
+        <div class="result-heading">
+          <p class="eyebrow">Dream cleared</p>
+          <h2 class="panel-title" id="res-title">Dark Knight Fantasy</h2>
+          <p class="res-enemy" id="res-enemy"></p>
+          <p class="panel-copy" id="res-note">The moat goes still.</p>
+        </div>
+      </div>
+      <div class="result-stars" id="res-stars" aria-label="Stars earned"><span>★</span><span>★</span><span>★</span></div>
+      <div class="result-score"><span id="res-score">0</span><em>points</em></div>
+      <div class="result-grid">
+        <div class="stat"><dt>Accuracy</dt><dd id="res-acc">100.0%</dd></div>
+        <div class="stat"><dt>Max combo</dt><dd id="res-combo">0</dd></div>
+        <div class="stat perfect"><dt>Perfect</dt><dd id="res-perfect">0</dd></div>
+        <div class="stat"><dt>Good</dt><dd id="res-good">0</dd></div>
+        <div class="stat"><dt>Nice</dt><dd id="res-nice">0</dd></div>
+        <div class="stat miss"><dt>Missed</dt><dd id="res-miss">0</dd></div>
+      </div>
+      <div class="result-extra">
+        <span>Energy left <b id="res-energy">0</b></span>
+        <span><em id="res-splits-label">Splinters survived</em> <b id="res-splits">0</b></span>
+        <span>Lucent waves <b id="res-waves">0</b></span>
+      </div>
+      <p class="coop-result-line" id="res-coop-line" hidden></p>
+      <div class="result-loot">
+        <span class="rl-label">Spoils</span>
+        <div id="res-loot-list" class="rl-list"></div>
+      </div>
+      <div class="panel-actions row">
+        <button id="btn-res-retry" class="cta">Dream again</button>
+        <button id="btn-res-select" class="ghost-btn">Return to selector</button>
+        <button id="btn-res-menu" class="ghost-btn">Back to the sleeper</button>
+      </div>
+      <button id="btn-res-coop" class="menu-link">Play again split screen — recruit a second synthesizer</button>
+      <p class="panel-foot" id="res-record">A new record for this dream.</p>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════ ARMOURY ═══════════════════════════════════ -->
+  <div id="overlay-armoury" class="overlay" role="dialog" aria-modal="true" aria-label="Armoury" aria-hidden="true">
+    <div class="panel armoury-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Earned, never bought</p>
+          <h2 class="panel-title">The Knight's Kit</h2>
+        </div>
+        <button id="btn-armoury-close" class="close-btn" aria-label="Close armoury">✕</button>
+      </div>
+      <p class="panel-copy">Every relic comes from a rank clear. The weapon changes the trail your slashes leave; the armour changes what a broken ward costs; the charm changes what a kill gives back.</p>
+      <div id="kit-slots" class="kit-slots"></div>
+      <div id="kit-stats" class="kit-stats"></div>
+      <div id="kit-list" class="kit-list"></div>
+      <div class="panel-actions row end">
+        <button id="btn-armoury-done" class="cta">Back to the road</button>
+      </div>
+      <p class="panel-foot" id="kit-foot">Gear drops from ranked enemies.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ LATENCY CHECK (co-op) ═════════════════════════ -->
+  <div id="overlay-latency" class="overlay" role="dialog" aria-modal="true" aria-label="Latency check" aria-hidden="true">
+    <div class="panel latency-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Before two hands synthesize together</p>
+          <h2 class="panel-title">Latency Check</h2>
+        </div>
+        <button id="btn-latency-close" class="close-btn" aria-label="Leave the latency check">✕</button>
+      </div>
+      <p class="panel-copy" id="latency-copy">Five prompts per hand. Press the named key as soon as its card lights. After this, the dream splits: each hand gets its own ring and its own beats, and both strike the same boss.</p>
+      <div class="latency-grid">
+        <button id="btn-lat-p1" class="latency-side is-left" type="button">
+          <span class="lat-side">Left hand</span>
+          <b class="lat-key">W</b>
+          <span class="lat-body">WASD + F</span>
+          <span class="lat-result" id="lat-p1-result">waiting</span>
+        </button>
+        <button id="btn-lat-p2" class="latency-side is-right" type="button">
+          <span class="lat-side">Right hand</span>
+          <b class="lat-key">I</b>
+          <span class="lat-body">IJKL + H</span>
+          <span class="lat-result" id="lat-p2-result">waiting</span>
+        </button>
+      </div>
+      <p class="latency-pair" id="latency-pair">Both hands are waiting for the first prompt.</p>
+      <div class="panel-actions row end">
+        <button id="btn-latency-retry" class="ghost-btn">Run it again</button>
+        <button id="btn-latency-done" class="cta" disabled>Continue</button>
+      </div>
+      <p class="panel-foot">Measured on this device only. A hand that misses prompts still plays; it just carries the evening's grade down one rank.</p>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════ SETTINGS ═════════════════════════════════ -->
+  <div id="overlay-settings" class="overlay" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+    <div class="panel settings-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Comfort &amp; timing</p>
+          <h2 class="panel-title">Settings</h2>
+        </div>
+        <button id="btn-settings-close" class="close-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <div class="setting">
+        <div class="setting-copy"><label for="vol-music">Music</label><span>Procedural, generated live</span></div>
+        <div class="slider-wrap"><input id="vol-music" type="range" min="0" max="100" step="1" value="62"><output id="out-music">62</output></div>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><label for="vol-sfx">Effects</label><span>Strikes, blocks, breath</span></div>
+        <div class="slider-wrap"><input id="vol-sfx" type="range" min="0" max="100" step="1" value="85"><output id="out-sfx">85</output></div>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><label for="offset-range">Timing offset</label><span>Negative if you strike early, positive if late</span></div>
+        <div class="slider-wrap offset"><input id="offset-range" type="range" min="-150" max="150" step="5" value="0"><output id="out-offset">0 ms</output></div>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Beat guide</span><span>A soft tick and a pulse on every beat</span></div>
+        <button id="toggle-beat" class="toggle" aria-label="Toggle beat guide" aria-pressed="true"><i></i></button>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Controls</span><span>Touch keeps WASD + F live; keys-only layouts skip swipes</span></div>
+        <div class="seg" id="input-modes" role="radiogroup" aria-label="Input mode">
+          <button data-input="touch" role="radio" aria-checked="false">Touch</button>
+          <button data-input="wasd" role="radio" aria-checked="false">WASD+F</button>
+          <button data-input="ijkl" role="radio" aria-checked="false">IJKL+H</button>
+          <button data-input="arrows" role="radio" aria-checked="false">Arrows</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Quality</span><span id="quality-note">Draws less on slow devices. Automatic lowers it if frames drop.</span></div>
+        <div class="seg" id="quality-modes" role="radiogroup" aria-label="Visual quality">
+          <button data-quality="auto" role="radio" aria-checked="false">Auto</button>
+          <button data-quality="high" role="radio" aria-checked="false">High</button>
+          <button data-quality="low" role="radio" aria-checked="false">Low</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Touch latency</span><span class="setting-note" id="settings-input-mode">Keyboard input</span><span class="setting-fps" id="settings-fps">— fps</span></div>
+        <button id="btn-calibrate" class="soft-btn small hidden">Calibrate touch</button>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Gentle motion</span><span>No screen shake or flicker</span></div>
+        <button id="toggle-motion" class="toggle" aria-label="Toggle gentle motion" aria-pressed="false"><i></i></button>
+      </div>
+      <div class="setting">
+        <div class="setting-copy"><span>Sound</span><span>Mute everything (M anywhere)</span></div>
+        <button id="toggle-mute" class="toggle" aria-label="Toggle mute" aria-pressed="false"><i></i></button>
+      </div>
+      <div class="panel-actions row end">
+        <button id="btn-fullscreen" class="soft-btn" aria-pressed="false">Play full screen</button>
+        <button id="btn-coop-toggle" class="ghost-btn" aria-pressed="false">Co-op: off</button>
+        <button id="btn-settings-menu" class="ghost-btn">Main menu</button>
+        <button id="btn-settings-done" class="cta">Done</button>
+      </div>
+      <p class="panel-foot">If a window feels cramped, play full screen — every panel has room there. Everything runs in this browser.</p>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════ TUTORIAL ═════════════════════════════════ -->
+  <div id="overlay-tutorial" class="overlay" role="dialog" aria-modal="true" aria-label="How to play" aria-hidden="true">
+    <div class="panel tutorial-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">A small manual</p>
+          <h2 class="panel-title">How to Dream</h2>
+        </div>
+        <button id="btn-tutorial-close" class="close-btn" aria-label="Close tutorial">✕</button>
+      </div>
+      <div class="tutorial-grid">
+        <article class="tutorial-block">
+          <span class="tut-num">01</span>
+          <h3>Read the ring</h3>
+          <p>Beats arrive from four sides. The big enemy throws a warm white circle; an underling throws a cold blue hollow diamond on a dashed thread. Each carries a shrinking approach ring, and the lane circle lights up when it is time. Strike when the ring meets the beat's circle — early and late both count. Easier ranks open a wider circle: F− gives ±81 ms for a Perfect, F ±72, F+ ±65, and every rank up tightens it. A soft tick marks every beat.</p>
+          <p><b>Two lanes, maximum.</b> A chord is always a pair — two lanes, two fingers, one instant. A linked pair, a double pip and a <b>TOGETHER ×2</b> callout mean press both. The game never asks for three.</p>
+          <div class="ring-demo" id="tutorial-ring" aria-hidden="true"><i></i><b>W</b><span>A</span><span>S</span><span>D</span></div>
+          <div class="legend">
+            <span><b>F− ±81 ms</b> Perfect</span><span><b>±162</b> Good</span><span><b>±243</b> Nice</span>
+          </div>
+        </article>
+        <article class="tutorial-block">
+          <span class="tut-num">02</span>
+          <h3>Fight in two breaths</h3>
+          <p><b>Defense:</b> block the enemy's beats to bank <b>Ward</b> and <b>Mana</b>. A broken block spends 12 Ward; with no Ward banked it hurts more and says so. A full Ward absorbs the next break cleanly.</p>
+          <p><b>Attack:</b> when the enemy pauses, every clean note becomes a slash. Accuracy is damage. At 100 Mana the next clean strike unleashes a Lucent Wave on every target. A failed attack note spends its 10 Mana — or reports insufficient mana.</p>
+        </article>
+        <article class="tutorial-block">
+          <span class="tut-num">03</span>
+          <h3>Lock what holds the core</h3>
+          <p>Guards shield their keeper until they die, so the blade turns to the lowest-HP guard first. Sir Gloop splits at 50% and 25%; Skarn's pack holds the bridge; the Bell Widow's brood, the Verger's bellows, the Mirror Knight's reflections, the Stag's thornlings, the Wraith's motes, the Duchess's handmaidens and the Oathbound all guard their own core. <span id="tutorial-lock-copy">Tap <kbd>F</kbd> to cycle your lock; hold <kbd>F</kbd> to snap back.</span> Guard kills restore energy and raise loot.</p>
+          <div class="keys-demo" id="tutorial-keys"><span>W</span><span>A</span><span>S</span><span>D</span><span class="f">F</span></div>
+        </article>
+        <article class="tutorial-block">
+          <span class="tut-num">04</span>
+          <h3>When the light goes out</h3>
+          <p>At zero Lucid Energy the dream lets go. With two hands each has its own bar: one hand at zero falls out of its ring while the other keeps fighting, and the dream lets go only when both are down. Hold <kbd>Enter</kbd> to inhale for 3s, keep holding for 1.5s, then release to exhale for 3s. Release within <b>±0.3s</b> of the exhale. Three breaths open the music and return both hands to the fight.</p>
+          <p class="touch-note">On a touchscreen: swipe toward a lane or tap its target ring. Hold anywhere instead of Enter.</p>
+        </article>
+        <article class="tutorial-block is-calm-note">
+          <span class="tut-num">05</span>
+          <h3>The garden keeps its own time</h3>
+          <p><b>Harvest &amp; Hearth</b> uses the same WASD + F and no enemy at all. One tender beat drifts in from a direction and a golden band closes over it. Press that direction while the band is open: at its centre is <b>hot</b>, anywhere else in it is still <b>kind</b>. Outside the band is only a nudge — Harmony never falls, and a beat nobody tends simply passes.</p>
+          <p><b>The spoon-beat.</b> Each row carries one beat that wants <kbd>F</kbd>: plant a seed in the field, or serve the pot at the hearth. Tend a row three times and it ripens; six rows and the evening is kept. Nothing here can be lost.</p>
+          <div class="keys-demo"><span>W</span><span>A</span><span>S</span><span>D</span><span class="f">F</span></div>
+        </article>
+      </div>
+      <div class="panel-actions row end"><button id="btn-tutorial-ok" class="cta">Back to the dream</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ CREDITS ══════════════════════════════════ -->
+  <div id="overlay-credits" class="overlay" role="dialog" aria-modal="true" aria-label="Credits" aria-hidden="true">
+    <div class="panel narrow credits-panel">
+      <p class="eyebrow">Made in a dream</p>
+      <h2 class="panel-title">Synesthesia<br><em>Lucid Dreams</em></h2>
+      <p class="panel-copy">A vertical slice built with HTML5 Canvas, vanilla JavaScript, and a live Web Audio score. No image files, no audio files, no network.</p>
+      <dl class="credits-list">
+        <div><dt>Direction &amp; code</dt><dd>The waking hand</dd></div>
+        <div><dt>Animation &amp; art</dt><dd>Drawn in code, frame by frame</dd></div>
+        <div><dt>Music</dt><dd>Procedural dark-fantasy in D minor</dd></div>
+        <div><dt>Dream 01</dt><dd>Dark Knight Fantasy · RPG</dd></div>
+        <div><dt>Enemies 01–10</dt><dd>Ten ranks of the Dark Knight road · F− to C−</dd></div>
+        <div><dt>Dream 02</dt><dd>Harvest &amp; Hearth · the field and the hearth</dd></div>
+        <div><dt>Testers</dt><dd>Anyone still asleep</dd></div>
+      </dl>
+      <div class="panel-actions"><button id="btn-credits-ok" class="cta">Wake gently</button></div>
+      <p class="panel-foot">If the ring feels early, tell Settings. It listens.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ TOUCH CALIBRATION ═══════════════════════════ -->
+  <div id="overlay-calibrate" class="overlay calibrate-overlay" role="dialog" aria-modal="true" aria-label="Touch calibration" aria-hidden="true">
+    <div class="panel calibrate-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Touch detected</p>
+          <h2 class="panel-title">Listen for the pulse</h2>
+        </div>
+        <button id="btn-calib-skip" class="close-btn" aria-label="Skip calibration">✕</button>
+      </div>
+      <p class="panel-copy" id="calib-status">Tap the glowing circle on each beat. Six clean taps will tune the dream to your hand.</p>
+      <button id="calib-pad" class="calib-pad" aria-label="Tap on each pulse">
+        <span class="calib-rings"><i></i><i></i><i></i></span>
+        <span class="calib-core"><b id="calib-count">0</b><em>of 6</em></span>
+      </button>
+      <div class="calib-readout"><span id="calib-result">Waiting for the pulse…</span><b id="calib-window">±0.30 s</b></div>
+      <div class="panel-actions row">
+        <button id="btn-calib-accept" class="cta" disabled>Keep this timing</button>
+        <button id="btn-calib-retry" class="soft-btn">Try again</button>
+      </div>
+      <p class="panel-foot">You can re-tune at any time in Settings.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════ BREATHING RECOVERY ═══════════════════════════ -->
+  <div id="breathe-hud" class="breathe-hud" aria-label="Breathing recovery" aria-hidden="true">
+    <div class="breathe-top">
+      <p class="eyebrow">A memory of waking</p>
+      <h2>Breathe with the dream</h2>
+    </div>
+    <div class="breathe-bottom">
+      <div class="breath-copy">
+        <b id="breathe-stage">Hold</b>
+        <p id="breathe-prompt">Press and hold <kbd>Enter</kbd></p>
+        <span id="breathe-sub">Three breaths. The dream is listening.</span>
+      </div>
+      <div class="breath-progress">
+        <span class="breath-pips" id="breathe-pips" aria-label="Breaths completed"><i></i><i></i><i></i></span>
+        <button id="btn-abandon" class="ghost-btn tiny">Leave the dream</button>
+      </div>
+    </div>
+    <p class="sr-only" id="breathe-live" aria-live="polite"></p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="fade" class="fade" aria-hidden="true"></div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/gear.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/coop.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/selector.js"></script>
+<script src="js/armoury.js"></script>
+<script src="js/breathing.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/battle_render.js"></script>
+<!-- Dream 02 · Harvest & Hearth. Content, then the scene, then its renderer. -->
+<script src="js/calm.js"></script>
+<script src="js/harvest.js"></script>
+<script src="js/calm_art.js"></script>
+<script src="js/calm_render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

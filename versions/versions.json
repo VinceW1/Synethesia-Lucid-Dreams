@@ -5,8 +5,18 @@
   "current": "v0.2.1",
   "versions": [
     {
+      "id": "v0.3.2",
+      "label": "New — Each Dreamer's Own Lucid Energy",
+      "path": "versions/v0.3.2/",
+      "game": "Dream 01: Dark Knight Fantasy + Dream 02: Harvest & Hearth",
+      "status": "available",
+      "enemies": 10,
+      "summary": "Split-screen co-op stops sharing one health bar: each hand has its own lucid energy, a hand at zero goes down alone, and the other keeps fighting the same boss. A win with one hand standing reports both fates.",
+      "tag": "v0.3.2"
+    },
+    {
       "id": "v0.3.1",
-      "label": "New — Split-Screen Co-op",
+      "label": "Split-Screen Co-op",
       "path": "versions/v0.3.1/",
       "game": "Dream 01: Dark Knight Fantasy + Dream 02: Harvest & Hearth",
       "status": "available",

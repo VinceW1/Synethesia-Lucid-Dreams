@@ -4,7 +4,7 @@
 
 A browser rhythm-fantasy RPG about falling into the dreams of a sleeping knight, learning the music of the things that broke him, and waking up with a piece of the dream still in your hands. Every enemy is a song. Every song is a fight. Every fight is a memory you were not supposed to hear.
 
-- **Play it now:** serve the repository root with any static server (see [Running it](#running-it)). The root [`index.html`](index.html) is a **launcher** that sends you to whichever version is live — today, `current/` is the v0.2.1 *Dream 01* build, while the newest folder is [`versions/v0.3.1/`](versions/v0.3.1/) (Dream 01 + Dream 02, and split-screen local co-op).
+- **Play it now:** serve the repository root with any static server (see [Running it](#running-it)). The root [`index.html`](index.html) is a **launcher** that sends you to whichever version is live — today, `current/` is the v0.2.1 *Dream 01* build, while the newest folder is [`versions/v0.3.2/`](versions/v0.3.2/) (Dream 01 + Dream 02, split-screen local co-op, and a separate lucid-energy bar for each hand).
 - **Built with:** HTML5 Canvas, vanilla JavaScript and Web Audio. No build step, no frameworks, no packages, no image or audio files. Every picture is drawn in code; every note is synthesised live.
 - **The dreams:** *Harvest & Hearth* (farm + cooking) is playable in v0.3.0 and later. *The Quiet Choir*, *The Open Window*, and ten more enemies are still ahead.
 
@@ -46,6 +46,17 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 ## Version log
 **Every version gets an entry here before it is tagged and pushed.** Newest first. Each entry says exactly what changed, so you can decide whether an older version was better. Rollback steps are [below](#going-back-to-an-older-version). To switch which version is live without touching git, see [Which version is live](#which-version-is-live-and-how-to-switch-it).
 
+### v0.3.2 — Each Dreamer's Own Lucid Energy *(split screen, separate health)*
+
+*The issue #8 correction: v0.3.1 split the rings and the beats but left one lucid-energy bar for both hands, so one player's misses could end the other player's run. Each hand now owns its own bar.*
+
+- **Two health bars, one boss.** In a co-op Dream 01 fight the HUD's single Lucid energy panel becomes two live rows, P1 and P2, with their own fill, number and state. The boss, its guards, Ward, Mana and the score stay shared.
+- **A hand can fall alone.** At zero the hand is **down**: its ring darkens under a red LEFT/RIGHT HAND DOWN scrim, its future beats retire without counting as misses, its judge clears, and its keys are inert. The fight does not end.
+- **The survivor keeps the fight.** The other hand keeps playing its own stream, damaging the same boss, and can win alone. A win with one hand down reports it — “The left/right hand held — the other fell, but the shared core is broken.” — and the results screen prints `Left N lucid · down — Right N lucid · standing`.
+- **Only both hands end the run.** When the second hand reaches zero the pair fails together and goes to breathing recovery; the second wind restores both hands to 60. A kill feeds only the hands still standing.
+- **Dream 02 is untouched.** Harvest & Hearth keeps one shared Harmony bar even when a second hand is recruited; its `.is-calm` override keeps the single bar visible.
+- **Checked:** a live co-op battle at 1280×800, 390×844 and 844×390: both hand bars visible; P1 down at 0 with P2 at 100 and the fight still live; a P1 key after down changes nothing; a P2 miss costs only P2 (100→96) and a P2 strike still deals 100 to the shared 1,520 HP; both hands at zero fail; solo still drains one bar and fails at zero; a win with P1 down opens the results with the down/standing line; warnings name the critical hand and clear when it heals; second wind restores both hands to 60; Dream 02 still shows one Harmony bar; no console or page errors; every script parses. `current/` remains v0.2.1.
+
 ### v0.3.1 — Split-Screen Co-op *(two rings, one boss)*
 
 *The issue #8 follow-up: when a second synthesizer joins, each hand gets its own ring and its own beat stream while both strike the same boss. v0.3.0's shared ring was the wrong answer; this build replaces it.*
@@ -57,6 +68,7 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 - **Latency and recruiting.** The ten-prompt check is unchanged. **Play again split screen** on the results screen now really does restart the fight as a pair after the check (or immediately when this pair is already checked), and closing the check early cancels that follow-up instead of firing it later. A descent that opens the check also waits for **Continue** to close the dialog before moving to the selector or the dream; previously the menu and selector refused to move because the check was still open in front of them.
 - **Selector fix found while testing.** On a fresh save the selector picked a Dream 02 room id while Dream 01 was selected, so **Enter the dream** did nothing. Default encounters now belong to the dream on the wheel (knight → Gloop, harvest → field), and turning the wheel switches routes with it.
 - **Checked:** menu → recruit → 10/10 latency → selector → Enter → split battle; the menu and selector gates both opened the check and resumed only after Continue; 1,576 authored notes (2 × 788), both `p1` and `p2` streams; real keyboard `A` and `L` Perfect hits, and forced attack beats from each side each dealing 116 to the shared 1,520 HP; cross-hand lookup and a left key against a right-hand note both rejected; touching Settings mid-fight refuses to change the bench and leaves both rings live; two synthetic touch swipes held independent states and one thumb's release left the other intact; solo restart restored one ring, 788 notes, 800 HP, the key row and no console errors; every script parses. Still frames are in `versions/v0.3.1/shots/`. Not yet: two people on one keyboard by hand, or a physical phone pass. `current/` remains v0.2.1.
+- **Correction in v0.3.2:** the single shared lucid-energy bar was the remaining pairing bug. Each hand now owns its own bar and can fall alone while the other keeps fighting the same boss. Everything else above stands.
 
 ### v0.3.0 — Harvest & Hearth *(Dream 02, playable)*
 
@@ -208,7 +220,7 @@ cd current && bun tools/serve.js     # the live ten-enemy build
 | Arrows + F | arrow keys | <kbd>F</kbd> or <kbd>Space</kbd> |
 | Touch | swipe toward a sigil, or tap its target ring | on-screen **LOCK** disc |
 
-**Local co-op (v0.3.1):** with a second synthesizer recruited and the latency check passed, a Dream 01 battle becomes two full rings on one screen. The left hand owns **W/A/S/D + F** and the left ring; the right hand owns **I/J/K/L + H** and the right ring. Each ring has its own beats, judge and combo; both fight the same boss. On touch, each thumb owns the half of the stage it touches. There is no networking: both players share one keyboard and one screen.
+**Local co-op (v0.3.2):** with a second synthesizer recruited and the latency check passed, a Dream 01 battle becomes two full rings on one screen. The left hand owns **W/A/S/D + F** and the left ring; the right hand owns **I/J/K/L + H** and the right ring. Each ring has its own beats, judge, combo and **lucid energy**; both fight the same boss. A hand whose energy reaches zero goes down alone — its ring darkens, its beats stop, and the other hand keeps fighting. The run fails only when both are down. On touch, each thumb owns the half of the stage it touches. There is no networking: both players share one keyboard and one screen.
 
 <kbd>Enter</kbd> descends from the menu · <kbd>Esc</kbd> pauses · <kbd>M</kbd> mutes · <kbd>T</kbd> / <kbd>S</kbd> / <kbd>C</kbd> open the tutorial, settings and credits. Hold <kbd>Enter</kbd> to breathe during recovery.
 
@@ -225,7 +237,8 @@ versions/
   versions.json                 THE REGISTRY — `current` names the live version
   launcher.css                  styling for the root launcher
   000-legacy-glyph-prototype/   v0.1.x, the old four-world prototype (archived, untouched)
-  v0.3.1/                       newest build — split-screen co-op, Dream 01 + Dream 02
+  v0.3.2/                       newest build — per-hand lucid energy, Dream 01 + Dream 02
+  v0.3.1/                       split-screen co-op, shared lucid energy
   v0.3.0/                       Harvest & Hearth and the issue pass
 current/                        v0.2.1 — the live ten-enemy game
   index.html                    markup, overlays, HUD, ten-rank map, script order
@@ -317,7 +330,7 @@ A rhythm-combat RPG. **Ten fights, one road, one armoury.** The first three teac
 
 **Two hands, two lanes.** Every phrase in the game is authored to ask for **at most two simultaneous beats**. A chord is a deliberate pair — two lanes, two fingers, one instant — never a four-lane fist. Chords get a visible link, a double-pip badge, a `TOGETHER ×2` callout and their own two-tone sound. The cap is enforced in `chart.js` (`MAX_CHORD = 2`) and audited by the build; a malformed phrase loses its extra lane before it can reach you.
 
-**Two synthesizers, two rings (v0.3.1).** Recruit a second synthesizer from the menu, pass the ten-prompt latency check, and the next Dream 01 fight splits the stage. The left hand gets its own full ring and beat stream on the left; the right hand gets another on the right. Both answer the same boss, but each press only answers its own ring's note: left **WASD + F**, right **IJKL + H**. Each ring has its own combo and judge line; HP, ward, mana and score are shared. On touch, each thumb owns the half of the screen it starts in. Nothing is networked — two players, one keyboard, one screen.
+**Two synthesizers, two rings (v0.3.2).** Recruit a second synthesizer from the menu, pass the ten-prompt latency check, and the next Dream 01 fight splits the stage. The left hand gets its own full ring and beat stream on the left; the right hand gets another on the right. Both answer the same boss, but each press only answers its own ring's note: left **WASD + F**, right **IJKL + H**. Each ring has its own combo, judge line and lucid-energy bar; boss HP, ward, mana and score are shared. A hand that empties its own bar falls out of the fight while the other keeps striking the same core. On touch, each thumb owns the half of the screen it starts in. Nothing is networked — two players, one keyboard, one screen.
 
 **Two breaths per fight.**
 - **Defense.** Enemy beats arrive as attacks. Blocking them builds **Ward** and **Mana**. A break spends Ward; with none banked it hurts, and with Ward banked it is absorbed. Every clean block is progress toward the offence.

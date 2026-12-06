@@ -1,0 +1,332 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   LAYOUT — issue #5: "some windows don't fully show, the game gets out of
+   screen, words overlap".
+
+   Three rules, in order of how often they bite:
+
+   1. A panel is never taller than the screen, and its buttons are always
+      reachable. `game.css` already scrolls a panel, but buttons that scroll
+      away still "disappear" for a player who does not know to scroll, so the
+      action row is pinned to the bottom edge of a scrolling panel.
+   2. The frame never overflows. On a short screen the whole dream shrinks to
+      fit instead of cropping, letterboxed on both axes. The back button and
+      the pause button always float above the content.
+   3. Notches, rounded corners and home bars get their safe-area insets, and
+      a phone in landscape does not lose its HUD to the punch-hole camera.
+
+   Everything is measured in viewport units and env() insets, never in the
+   canvas's drawing size, so it holds for any window the player drags to.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. panels, the buttons inside them, and overlap ─────────────────────── */
+.overlay {
+  padding:
+    max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+}
+
+.panel {
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom)));
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* The action row is the last thing in every panel; keep it where the thumb
+   is, even when the copy above it has to scroll. */
+.panel > .panel-actions:last-of-type,
+.panel > .panel-actions ~ .panel-actions {
+  position: sticky;
+  bottom: calc(-1 * clamp(24px, 3.4vw, 38px));
+  z-index: 2;
+  margin-top: 14px;
+  padding-top: 12px;
+  padding-bottom: clamp(10px, 2vw, 16px);
+  background: linear-gradient(180deg, rgba(8, 10, 17, 0) 0%, rgba(8, 10, 17, .92) 26%, rgba(6, 8, 14, .98) 100%);
+  border-bottom: 1px solid transparent;
+}
+
+/* Result screens are the tallest: the score grid and the loot list stack on a
+   phone, and the buttons come last so nothing important is under them. */
+.result-grid, .result-extra { flex-wrap: wrap; }
+
+@media (max-width: 520px) {
+  .result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .result-extra { gap: 6px 12px; font-size: 8.5px; }
+  .panel { padding: 20px 18px; }
+  .panel-title { font-size: clamp(19px, 6vw, 26px); }
+  .result-head { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .grade-badge { width: 58px; height: 58px; font-size: 26px; flex: 0 0 58px; }
+  .panel-actions.row { flex-direction: column; align-items: stretch; }
+  .panel-actions.row > button { width: 100%; justify-content: center; }
+}
+
+/* Short windows (a laptop with a big browser bar, a phone turned sideways):
+   drop the decorative copy before anything a player must press. */
+@media (max-height: 560px) {
+  .panel .eyebrow { display: none; }
+  .panel-copy { font-size: 10px; line-height: 1.5; }
+  .result-stars { margin: 4px 0; }
+  .result-score { font-size: 22px; }
+  .tutorial-grid { max-height: 44vh; }
+}
+
+/* Words that used to overlap: the paused/results kicker rows and long titles. */
+.panel-title, .res-enemy, .dc-note, .panel-copy { overflow-wrap: anywhere; }
+.energy-panel .hud-label, .boss-title, .phase-panel { min-width: 0; }
+.hud-top .hud-panel { min-width: 0; }
+.hud-defense, .hud-mana { white-space: nowrap; }
+
+@media (max-width: 420px) {
+  /* The three HUD panels share one row; on a narrow phone the middle one
+     gives up its title before it starts overlapping its neighbours. */
+  .hud-top { gap: 6px; }
+  .energy-panel .hud-sub { gap: 6px; }
+  .lock-line b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62vw; }
+}
+
+/* ── 2. the frame: never out of screen, never cropping a control ────────── */
+#app { overflow: hidden; }
+
+/* Menu, selector and battle footer copy sit inside the safe frame. */
+.menu-foot, .pause-btn, #btn-back-menu, .select-hint, .kit-foot {
+  margin-right: env(safe-area-inset-right);
+  margin-left: env(safe-area-inset-left);
+}
+
+.pause-btn { bottom: max(clamp(16px, 2.6vh, 26px), env(safe-area-inset-bottom)); }
+body.is-touch .pause-btn { bottom: calc(max(clamp(100px, 15vh, 120px), env(safe-area-inset-bottom) + 84px)); }
+
+/* The ensure button of the selector is the way into every dream; if the card
+   is taller than the window, the card scrolls and the button stays. */
+.dream-card { max-height: calc(100dvh - 24px); }
+.btn-enter, #btn-enter { position: sticky; bottom: 0; z-index: 2; }
+
+/* ── issue #6: the shelf, not just the knight ──────────────────────────── */
+.menu-dreams {
+  margin: 6px 0 0 2px;
+  max-width: 46ch;
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: .02em;
+  color: rgba(216, 210, 196, .45);
+}
+.menu-dreams b { color: rgba(243, 195, 127, .8); font-weight: 500; }
+
+/* Issue #5: the minion chips are part of the boss panel, not boxes on top of
+   it, and the lock hint wraps instead of running off the screen edge. */
+.minion-chip { border-color: rgba(180, 147, 255, .1); }
+.lock-hint { display: block; max-width: 100%; line-height: 1.6; }
+@media (max-width: 480px) {
+  .hud-bottom { grid-template-columns: minmax(0, 1fr) auto; }
+  .key-row { justify-self: end; gap: 12px; }
+  .key-row .key-copy span { display: none; }
+  .lock-panel { min-width: 0; }
+}
+
+/* In the calm dream the key cluster reads as a garden's fingers, not a blade. */
+#key-row.is-calm-keys .key-copy b { color: rgba(255, 222, 170, .78); }
+#key-row.is-calm-keys .key-grid i { border-color: rgba(255, 222, 170, .22); color: rgba(255, 232, 196, .7); }
+
+/* ── issue #8: two hands, one stage ────────────────────────────────────── */
+.latency-panel { max-width: 560px; }
+.latency-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 10px; }
+.latency-side {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 12px 14px; min-height: 104px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .02);
+  color: rgba(232, 226, 214, .8); text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.latency-side.is-left { border-left: 2px solid rgba(245, 214, 160, .55); }
+.latency-side.is-right { border-right: 2px solid rgba(185, 215, 230, .55); }
+.latency-side.is-lit { box-shadow: 0 0 0 1px rgba(255, 240, 210, .6), 0 0 22px rgba(255, 224, 170, .18); background: rgba(255, 232, 190, .07); }
+.latency-side.is-right.is-lit { box-shadow: 0 0 0 1px rgba(205, 235, 250, .6), 0 0 22px rgba(170, 220, 245, .18); background: rgba(190, 230, 250, .07); }
+.latency-side.is-waiting { opacity: .55; }
+.lat-side { font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: rgba(216, 210, 196, .6); }
+.lat-key { font-family: var(--font-display); font-size: 30px; line-height: 1; color: #fff6e6; }
+.lat-body { font-size: 10px; letter-spacing: .1em; color: rgba(216, 210, 196, .55); }
+.lat-result { margin-top: auto; font-family: var(--font-mono); font-size: 10px; color: rgba(255, 232, 196, .8); }
+.latency-pair { font-size: 11px; letter-spacing: .04em; color: rgba(232, 226, 214, .7); min-height: 2.6em; }
+#btn-res-coop { margin-top: 10px; font-size: 11px; }
+
+/* The split itself: one bright seam down the stage. Each hand's ring and
+   judge sit inside its own half, so two people never share a lane. */
+.coop-seam {
+  display: none; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px;
+  z-index: 7; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 232, 196, 0), rgba(255, 232, 196, .4) 16%, rgba(255, 232, 196, .4) 84%, rgba(255, 232, 196, 0));
+  box-shadow: 0 0 18px rgba(255, 232, 196, .12);
+}
+.coop-seam.is-on { display: block; }
+.battle-screen.is-coop .touch-lock { display: none; }
+
+/* One judge per hand, over that hand's ring. */
+.judge-side { display: none; }
+.battle-screen.is-coop .judge-side { display: block; }
+.battle-screen.is-coop #judge { display: none; }
+/* Dream 02 has one shared ring in co-op, not two: keep its centre judge and
+   drop the split-only labels. */
+.battle-screen.is-coop.is-calm #judge { display: block; }
+.battle-screen.is-coop.is-calm .judge-side { display: none; }
+.battle-screen.is-coop.is-calm .coop-keys { display: none; }
+/* Thumbs do not need a keyboard legend; the head plates already name the
+   hands and each ring is physically on its own half. */
+body.is-touch .battle-screen.is-coop .coop-keys { display: none; }
+.judge-p1 { left: 25%; }
+.judge-p2 { left: 75%; }
+/* A split ring is shorter than a solo ring; keep the judgment under it, not
+   across the boss. */
+.battle-screen.is-coop .judge-side { top: auto; bottom: 17%; }
+/* The shared phase callout sits above both rings instead of across the seam. */
+.battle-screen.is-coop .center-callout { top: 24%; }
+.battle-screen.is-coop .warning { top: 19%; }
+
+/* A sideways phone has no vertical room for the stacked HUD. In co-op the
+   three panels share one compact row again, so both rings stay visible. */
+@media (max-height: 560px) and (min-width: 480px) {
+  .battle-screen.is-coop .hud-top {
+    grid-template-columns: minmax(100px, .9fr) minmax(200px, 1.6fr) minmax(80px, .7fr);
+    grid-template-areas: none;
+    gap: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .battle-screen.is-coop .energy-panel,
+  .battle-screen.is-coop .boss-panel,
+  .battle-screen.is-coop .phase-panel { grid-area: auto; }
+  .battle-screen.is-coop .hud-panel { padding: 7px 10px; }
+  .battle-screen.is-coop .hud-label { margin-bottom: 5px; }
+  .battle-screen.is-coop .hud-label b { font-size: 16px; }
+  .battle-screen.is-coop .hud-sub { margin-top: 4px; }
+  .battle-screen.is-coop .hud-mana { margin-top: 4px; }
+  .battle-screen.is-coop .boss-title em { display: none; }
+  .battle-screen.is-coop .boss-title b { font-size: 15px; }
+  .battle-screen.is-coop .boss-foot { font-size: 7px; }
+  .battle-screen.is-coop .phase-panel b { font-size: 16px; }
+  .battle-screen.is-coop .center-callout { top: 31%; }
+  .battle-screen.is-coop .center-callout b { font-size: clamp(18px, 3vw, 30px); }
+  .battle-screen.is-coop .coop-keys { bottom: 0; font-size: 7.5px; }
+}
+
+/* Both hands' seats, named once. The rings print the actual key caps. */
+.coop-keys {
+  display: none; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  flex-direction: row; align-items: center; gap: 26px; pointer-events: none; white-space: nowrap;
+}
+.battle-screen.is-coop .coop-keys { display: flex; }
+.coop-hand { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .16em; color: rgba(232, 226, 214, .62); }
+.coop-hand b { color: #f5d6a0; font-weight: 700; }
+.coop-hand.is-right b { color: #b9d7e6; }
+.coop-hand em { font-style: normal; color: rgba(216, 210, 196, .34); letter-spacing: .06em; }
+@media (max-width: 620px) {
+  .coop-hand em { display: none; }
+  .coop-keys { flex-direction: column; gap: 3px; }
+}
+
+@media (max-width: 420px) {
+  .latency-grid { grid-template-columns: 1fr; }
+  .latency-side { min-height: 76px; flex-direction: row; align-items: center; gap: 10px; }
+  .latency-side .lat-result { margin-top: 0; margin-left: auto; text-align: right; }
+}
+
+/* ── v0.3.2: one lucid-energy bar per hand ──────────────────────────────── */
+.coop-energy { display: none; }
+.battle-screen.is-coop .energy-solo { display: none; }
+.battle-screen.is-coop .coop-energy { display: block; }
+/* Dream 02 keeps its single shared harmony bar even when a second hand is
+   recruited: its rings are one ring and its stamina is not per player. */
+.battle-screen.is-coop.is-calm .energy-solo { display: block; }
+.battle-screen.is-coop.is-calm .coop-energy { display: none; }
+
+.coop-energy-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  margin-bottom: 5px;
+}
+.coop-energy-head span {
+  font-size: 8px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--muted-2);
+}
+.coop-energy-head em {
+  font-style: normal; font-size: 7px; letter-spacing: .1em;
+  color: rgba(216, 210, 196, .38);
+}
+.coop-energy-row {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 24px 52px;
+  align-items: center; gap: 6px; margin-top: 4px;
+}
+.coop-energy-row .ce-name {
+  font-family: var(--font-mono); font-size: 8px; letter-spacing: .12em;
+  color: #f5d6a0;
+}
+#coop-energy-p2 .ce-name { color: #b9d7e6; }
+.coop-energy-row b {
+  font-family: var(--font-display); font-size: 14px; line-height: 1; font-weight: 400;
+  color: var(--bone); text-align: right; font-variant-numeric: tabular-nums;
+}
+.coop-energy-row em {
+  font-style: normal; font-family: var(--font-mono); font-size: 7px;
+  letter-spacing: .06em; text-align: right; color: var(--muted-2);
+}
+.coop-energy-row.is-down .ce-name,
+.coop-energy-row.is-down b,
+.coop-energy-row.is-down em { color: #ff8d9c; }
+.coop-energy-row.is-down .meter { opacity: .5; }
+.hud-ward { margin-top: 5px; }
+.coop-result-line {
+  margin-top: 10px; font-family: var(--font-mono); font-size: 9px;
+  letter-spacing: .08em; color: rgba(232, 226, 214, .72);
+}
+.coop-result-line b { color: var(--bone); font-weight: 500; }
+
+@media (max-width: 420px) {
+  .coop-energy-row { grid-template-columns: 20px minmax(0, 1fr) 22px; }
+  .coop-energy-row em { display: none; }
+}
+
+/* A sideways phone has no vertical room for four stacked rows in the energy
+   panel; compress the per-hand readout before anything leaves the screen. */
+@media (max-height: 560px) and (min-width: 480px) {
+  .battle-screen.is-coop .coop-energy-head { margin-bottom: 2px; }
+  .battle-screen.is-coop .coop-energy-row { margin-top: 2px; }
+  .battle-screen.is-coop .coop-energy-row b { font-size: 12px; }
+  .battle-screen.is-coop .coop-energy-row em { display: none; }
+  .battle-screen.is-coop .hud-ward { margin-top: 3px; }
+}
+
+/* ── the recovery panel: a screen, not a dialog ─────────────────────────── */
+.battle-recover {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 45%, rgba(7, 9, 16, .7), rgba(3, 4, 9, .94) 78%);
+  pointer-events: auto;
+}
+.battle-recover.is-on { display: flex; }
+.battle-recover p {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5vw, 24px);
+  letter-spacing: .04em;
+  color: var(--gold-bright);
+}
+.battle-recover-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.battle-recover-actions button { min-height: 44px; }
+
+/* ── 3. landscape phones and small laptops ──────────────────────────────── */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --pad-x: max(14px, env(safe-area-inset-left)); }
+  .pause-btn { width: 32px; height: 32px; right: max(10px, env(safe-area-inset-right)); }
+  body.is-touch .touch-lock-btn, .touch-lock-btn { width: 76px; height: 76px; }
+  .route-chip, .panel-actions button { min-height: 40px; }
+  .hud-top { top: max(8px, env(safe-area-inset-top)); }
+  .hud-bottom { bottom: max(6px, env(safe-area-inset-bottom)); }
+  .overlay { padding: 8px; }
+  .panel { padding: 14px 18px; }
+}
