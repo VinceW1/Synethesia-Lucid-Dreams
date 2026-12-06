@@ -1,12 +1,22 @@
 {
   "schema": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "notes": "The single source of truth for which build is live. index.html at the repo root reads this file. To roll back, change \"current\" to another id and run `node tools/set-version.js <id>`. Every game folder lives under versions/ and is never edited after it ships.",
   "current": "v0.2.1",
   "versions": [
     {
+      "id": "v0.3.1",
+      "label": "New — Split-Screen Co-op",
+      "path": "versions/v0.3.1/",
+      "game": "Dream 01: Dark Knight Fantasy + Dream 02: Harvest & Hearth",
+      "status": "available",
+      "enemies": 10,
+      "summary": "Two hands, two rings, one boss: issue #8's co-op mode now splits the stage and gives each hand its own beat stream, judge and combo. Also fixes a fresh-save selector dead end.",
+      "tag": "v0.3.1"
+    },
+    {
       "id": "v0.3.0",
-      "label": "New — Harvest & Hearth (Dream 02)",
+      "label": "Harvest & Hearth (Dream 02)",
       "path": "versions/v0.3.0/",
       "game": "Dream 02: Harvest & Hearth",
       "status": "available",

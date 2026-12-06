@@ -4,9 +4,9 @@
 
 A browser rhythm-fantasy RPG about falling into the dreams of a sleeping knight, learning the music of the things that broke him, and waking up with a piece of the dream still in your hands. Every enemy is a song. Every song is a fight. Every fight is a memory you were not supposed to hear.
 
-- **Play it now:** serve the repository root with any static server (see [Running it](#running-it)). The root [`index.html`](index.html) is a **launcher** that sends you to whichever version is live — today, the whole of *Dream 01: Dark Knight Fantasy*, ten ranks deep.
+- **Play it now:** serve the repository root with any static server (see [Running it](#running-it)). The root [`index.html`](index.html) is a **launcher** that sends you to whichever version is live — today, `current/` is the v0.2.1 *Dream 01* build, while the newest folder is [`versions/v0.3.1/`](versions/v0.3.1/) (Dream 01 + Dream 02, and split-screen local co-op).
 - **Built with:** HTML5 Canvas, vanilla JavaScript and Web Audio. No build step, no frameworks, no packages, no image or audio files. Every picture is drawn in code; every note is synthesised live.
-- **The dream ahead:** *Harvest & Hearth* (farm + cooking), *The Quiet Choir*, *The Open Window*, and ten more enemies waiting beyond the first ten.
+- **The dreams:** *Harvest & Hearth* (farm + cooking) is playable in v0.3.0 and later. *The Quiet Choir*, *The Open Window*, and ten more enemies are still ahead.
 
 ---
 
@@ -46,6 +46,18 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 ## Version log
 **Every version gets an entry here before it is tagged and pushed.** Newest first. Each entry says exactly what changed, so you can decide whether an older version was better. Rollback steps are [below](#going-back-to-an-older-version). To switch which version is live without touching git, see [Which version is live](#which-version-is-live-and-how-to-switch-it).
 
+### v0.3.1 — Split-Screen Co-op *(two rings, one boss)*
+
+*The issue #8 follow-up: when a second synthesizer joins, each hand gets its own ring and its own beat stream while both strike the same boss. v0.3.0's shared ring was the wrong answer; this build replaces it.*
+
+- **Two rings, one boss.** A co-op run in Dream 01 splits the arena at a luminous seam: the left hand gets a full ring and boss at a quarter of the width, the right hand gets another at three quarters. Each side has its own four anchors, its own note stream and its own judge line. Boss HP, shields, energy, ward, mana, score and the HUD stay shared, and each boss or minion exists once — both rings hit the same health bar.
+- **Own beats, own keys.** The authored chart is copied per hand when the timeline is built (`noteId` / `chordMate` are suffixed), so a left-hand press can only find a left-hand note and a right-hand press can only find a right-hand note. Ownership is fixed regardless of the stored control choice: left **W/A/S/D + F**, right **I/J/K/L + H**. Ghost taps, splinter beats, telegraphs, misses and LOCK are side-scoped; either hand can cycle the shared target.
+- **Per-hand combo, shared fight.** Each ring keeps its own combo and carries its own Perfect / Good / Nice / Miss line (`#judge-p1`, `#judge-p2`). The HUD combo shows the hotter hand. Boss and guard HP are scaled ×1.9 so a pair faces a fight rather than a speedrun.
+- **Touch actually splits.** A touch pointer belongs to the half of the screen it lands on, and each thumb keeps its own swipe state. Two simultaneous swipes no longer overwrite each other, and lifting one thumb does not cancel the other. The keyboard legend is hidden in a co-op battle; the seam is always on.
+- **Latency and recruiting.** The ten-prompt check is unchanged. **Play again split screen** on the results screen now really does restart the fight as a pair after the check (or immediately when this pair is already checked), and closing the check early cancels that follow-up instead of firing it later. A descent that opens the check also waits for **Continue** to close the dialog before moving to the selector or the dream; previously the menu and selector refused to move because the check was still open in front of them.
+- **Selector fix found while testing.** On a fresh save the selector picked a Dream 02 room id while Dream 01 was selected, so **Enter the dream** did nothing. Default encounters now belong to the dream on the wheel (knight → Gloop, harvest → field), and turning the wheel switches routes with it.
+- **Checked:** menu → recruit → 10/10 latency → selector → Enter → split battle; the menu and selector gates both opened the check and resumed only after Continue; 1,576 authored notes (2 × 788), both `p1` and `p2` streams; real keyboard `A` and `L` Perfect hits, and forced attack beats from each side each dealing 116 to the shared 1,520 HP; cross-hand lookup and a left key against a right-hand note both rejected; touching Settings mid-fight refuses to change the bench and leaves both rings live; two synthetic touch swipes held independent states and one thumb's release left the other intact; solo restart restored one ring, 788 notes, 800 HP, the key row and no console errors; every script parses. Still frames are in `versions/v0.3.1/shots/`. Not yet: two people on one keyboard by hand, or a physical phone pass. `current/` remains v0.2.1.
+
 ### v0.3.0 — Harvest & Hearth *(Dream 02, playable)*
 
 *A second dream with the same four fingers: a long golden dusk over six rows of soil, and a kitchen at night that smells like dinner. Nothing in it can be lost.*
@@ -66,7 +78,7 @@ It is a fantasy game, a music game and a small story about grief, all at once �
 - **Touch lock, calibration and right-click (issue #3 follow-up).** The LOCK control is larger, the touch calibration runs on the wall clock with a pointer/touch/mouse fallback so its first pulse always shows, and the touch path never depends on the right mouse button.
 - **Every dream speaks its own controls (issue #6).** The menu shelf now holds **five** dream orbs (the knight is one of them, not the whole shelf) and the footer names what the four fingers mean in the dream you are about to enter: *strike / lock* in the knight, *tend / plant* in the field, *stir / serve* at the hearth. Inside Dream 02 the HUD says **Next beat**, **Tend · Grow** and **Plant / Serve** instead of sword words, and each foe throws its own note shape — slime round, bone choir a seated square, goblin pack a wide beating.
 - **The harvest chain (issue #7).** The field now records a **basket** (each crop, and which came in at their best); the hearth opens by saying what is on the bench and from which night, and tells you if nothing was harvested yet. The dish is cooked, **a guest at the gate tastes it**, and their reaction has five tiers, from *They go quiet at the first spoonful* down to *They eat in silence* — every tier is fed. The results screen names the next step in the chain.
-- **Two synthesizers (issue #8).** The menu offers **Recruit a second synthesizer** (also on the results screen). Before either hand may synthesize lucid energy, a **latency check** runs: ten prompts, five per hand, alternating — left **WASD + F**, right **IJKL + H** — timing each press and grading the pair together (average latency, how far apart the hands are). The check can be answered on the keyboard or by tapping each hand's card. The left hand owns W/A/S/D + F, the right hand I/J/K/L + H, so neither steals the other's input; the knight's ring stays shared, each hand from its own keys. On a touch screen a bright seam splits the stage and the touch LOCK hides, so two thumbs land on their own halves. A hand that misses prompts still plays; it carries the evening one rank down. Everything is local on one keyboard and one screen — nothing is networked.
+- **Two synthesizers (issue #8).** The menu offers **Recruit a second synthesizer** (also on the results screen). Before either hand may synthesize lucid energy, a **latency check** runs: ten prompts, five per hand, alternating — left **WASD + F**, right **IJKL + H** — timing each press and grading the pair together (average latency, how far apart the hands are). The check can be answered on the keyboard or by tapping each hand's card. The left hand owns W/A/S/D + F, the right hand I/J/K/L + H, so neither steals the other's input; the knight's ring stays shared, each hand from its own keys. **(v0.3.1 corrects this: each hand now owns a full ring and its own beat stream; see the v0.3.1 entry above.)** On a touch screen a bright seam splits the stage and the touch LOCK hides, so two thumbs land on their own halves. A hand that misses prompts still plays; it carries the evening one rank down. Everything is local on one keyboard and one screen — nothing is networked.
 - **Checked for this pass:** the latency check answered 10/10 on both hands through the real keyboard path (pair latency graded, Continue enabled), the gate refusing to descend before the check, key ownership per hand in both dreams, the touch seam showing and the touch lock hiding, the menu footer switching words with the ring, the hearth's bench line and the guest's reaction. Not yet: a second person at a second keyboard, or a phone in someone else's hands.
 
 ### v0.2.1-repo — Versioned repository layout *(current layout)*
@@ -196,6 +208,8 @@ cd current && bun tools/serve.js     # the live ten-enemy build
 | Arrows + F | arrow keys | <kbd>F</kbd> or <kbd>Space</kbd> |
 | Touch | swipe toward a sigil, or tap its target ring | on-screen **LOCK** disc |
 
+**Local co-op (v0.3.1):** with a second synthesizer recruited and the latency check passed, a Dream 01 battle becomes two full rings on one screen. The left hand owns **W/A/S/D + F** and the left ring; the right hand owns **I/J/K/L + H** and the right ring. Each ring has its own beats, judge and combo; both fight the same boss. On touch, each thumb owns the half of the stage it touches. There is no networking: both players share one keyboard and one screen.
+
 <kbd>Enter</kbd> descends from the menu · <kbd>Esc</kbd> pauses · <kbd>M</kbd> mutes · <kbd>T</kbd> / <kbd>S</kbd> / <kbd>C</kbd> open the tutorial, settings and credits. Hold <kbd>Enter</kbd> to breathe during recovery.
 
 **A note on the two-lane law:** the game never asks for more than two simultaneous strikes. That is a design rule, not an accident of the current charts. If a future pattern breaks it, the timeline builder drops the extra lane before it reaches the ring.
@@ -211,6 +225,8 @@ versions/
   versions.json                 THE REGISTRY — `current` names the live version
   launcher.css                  styling for the root launcher
   000-legacy-glyph-prototype/   v0.1.x, the old four-world prototype (archived, untouched)
+  v0.3.1/                       newest build — split-screen co-op, Dream 01 + Dream 02
+  v0.3.0/                       Harvest & Hearth and the issue pass
 current/                        v0.2.1 — the live ten-enemy game
   index.html                    markup, overlays, HUD, ten-rank map, script order
   css/game.css                  the whole look
@@ -301,6 +317,8 @@ A rhythm-combat RPG. **Ten fights, one road, one armoury.** The first three teac
 
 **Two hands, two lanes.** Every phrase in the game is authored to ask for **at most two simultaneous beats**. A chord is a deliberate pair — two lanes, two fingers, one instant — never a four-lane fist. Chords get a visible link, a double-pip badge, a `TOGETHER ×2` callout and their own two-tone sound. The cap is enforced in `chart.js` (`MAX_CHORD = 2`) and audited by the build; a malformed phrase loses its extra lane before it can reach you.
 
+**Two synthesizers, two rings (v0.3.1).** Recruit a second synthesizer from the menu, pass the ten-prompt latency check, and the next Dream 01 fight splits the stage. The left hand gets its own full ring and beat stream on the left; the right hand gets another on the right. Both answer the same boss, but each press only answers its own ring's note: left **WASD + F**, right **IJKL + H**. Each ring has its own combo and judge line; HP, ward, mana and score are shared. On touch, each thumb owns the half of the screen it starts in. Nothing is networked — two players, one keyboard, one screen.
+
 **Two breaths per fight.**
 - **Defense.** Enemy beats arrive as attacks. Blocking them builds **Ward** and **Mana**. A break spends Ward; with none banked it hurts, and with Ward banked it is absorbed. Every clean block is progress toward the offence.
 - **Attack.** When the enemy pauses, the same ring becomes yours: every clean note is a slash, and accuracy *is* damage. At 100 Mana the next clean strike unleashes a **Lucent Wave** on every target at once.
@@ -363,7 +381,7 @@ A rhythm-combat RPG. **Ten fights, one road, one armoury.** The first three teac
 | Dream | Core loop | Status |
 | --- | --- | --- |
 | **01 · Dark Knight Fantasy** | Ten-enemy rhythm combat, ranks, guards, breathing, armoury | **Playable now** (10 fights) |
-| **02 · Harvest & Hearth** | Plant, tend, harvest, cook, serve — timing instead of combat | Planned |
+| **02 · Harvest & Hearth** | Plant, tend, harvest, cook, serve — timing instead of combat | **Playable now** (field + hearth) |
 | **03 · The Quiet Choir** | Harmony and memory puzzles in the choir's head | Planned |
 | **04 · The Open Window** | Finale and waking | Planned |
 | Fantasy route, part two | **Ten more enemies** (ranks C → S), ending at Enemy XX | Planned |
@@ -386,9 +404,9 @@ A rhythm-combat RPG. **Ten fights, one road, one armoury.** The first three teac
 - Balance figures in `current/AGENTS.md` were measured with one-off harnesses and are labelled as such; the ten-fight ramp has not been re-measured end-to-end with every gear combination.
 - Touch was verified through emulation, not physical hardware; the mobile layout and audio have not been exhaustively checked.
 - Audio was verified by code path and runtime calls, not auditioned on every speaker/headphone setup.
-- Only Dream 01 exists. The farm/cooking dream, the Quiet Choir, the Open Window, the second ten enemies and the Enemy XX finale are design, not code.
+- Dream 01 and Dream 02 (field + hearth) exist. The Quiet Choir, the Open Window, the second ten enemies and the Enemy XX finale are design, not code.
 - The lucid map is in-game world navigation inside the selector, not a walkable tile map.
-- Accounts, cloud saves, leaderboards and 2P are not implemented; the game is local-first by design.
+- Accounts, cloud saves, leaderboards and networked play are not implemented. Two-player is local split-screen on one keyboard and one screen; it is not online and has no second-device mode.
 - The goblin and bone charts are 40 cycles for the backing score; each authored fight ends on HP long before the loop, but a very slow player can hear it reprise.
 
 ---

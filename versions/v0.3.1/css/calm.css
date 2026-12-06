@@ -1,0 +1,175 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   CALM — Dream 02 · Harvest & Hearth.
+
+   The battle screen's chrome, warmed by exactly one degree: the panels take
+   a dusk tint, the meters read in gold and sage instead of cyan and red, and
+   nothing pulses for attention. Every rule is scoped under `.is-calm` (or the
+   selector's `data-dream='harvest'`), so Dream 01 cannot inherit a colour.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── battle screen ─────────────────────────────────────────────────────── */
+#screen-battle.is-calm {
+  --calm-gold: #ffe2a8;
+  --calm-sage: #cfe3b6;
+  --calm-rose: #f1c4ae;
+  --calm-ink: rgba(30, 22, 20, .62);
+}
+
+#screen-battle.is-calm .hud-panel,
+#screen-battle.is-calm .phase-panel,
+#screen-battle.is-calm .boss-panel,
+#screen-battle.is-calm .energy-panel,
+#screen-battle.is-calm .combo-panel,
+#screen-battle.is-calm .lock-panel {
+  background: linear-gradient(180deg, rgba(46, 34, 30, .66), rgba(26, 19, 18, .72));
+  border-color: rgba(255, 222, 170, .14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 234, 196, .06);
+}
+
+#screen-battle.is-calm .hud-kicker,
+#screen-battle.is-calm .lock-kicker,
+#screen-battle.is-calm .phase-kicker {
+  color: rgba(255, 228, 184, .55);
+  letter-spacing: .16em;
+}
+
+#screen-battle.is-calm .hud-label,
+#screen-battle.is-calm .hud-value,
+#screen-battle.is-calm .combo-value {
+  color: var(--calm-gold);
+}
+
+#screen-battle.is-calm .meter i,
+#screen-battle.is-calm #energy-fill,
+#screen-battle.is-calm #defense-fill,
+#screen-battle.is-calm #mana-fill,
+#screen-battle.is-calm #boss-fill {
+  background: linear-gradient(90deg, #f0c27a, #ffe8b8) !important;
+  box-shadow: 0 0 12px rgba(255, 214, 150, .32) !important;
+}
+
+#screen-battle.is-calm #energy-fill.is-warn,
+#screen-battle.is-calm #energy-fill.is-critical {
+  background: linear-gradient(90deg, #f0c27a, #ffe8b8) !important;
+}
+
+#screen-battle.is-calm .mana-meter i,
+#screen-battle.is-calm #mana-fill {
+  background: linear-gradient(90deg, #a7c98e, #dff0c8) !important;
+}
+
+#screen-battle.is-calm .phase-pips i.on {
+  background: var(--calm-gold);
+  box-shadow: 0 0 8px rgba(255, 220, 160, .45);
+}
+
+#screen-battle.is-calm .phase-pips i {
+  background: rgba(255, 232, 196, .12);
+}
+
+#screen-battle.is-calm #boss-hp,
+#screen-battle.is-calm #boss-splits,
+#screen-battle.is-calm #boss-splits-label {
+  color: rgba(255, 232, 196, .68);
+}
+
+#screen-battle.is-calm #boss-shield { display: none !important; }
+
+#screen-battle.is-calm .combo-panel.is-live {
+  border-color: rgba(255, 222, 170, .28);
+}
+
+#screen-battle.is-calm #lock-name {
+  color: var(--calm-gold);
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+
+#screen-battle.is-calm .lock-panel.is-target-minion {
+  border-color: rgba(255, 222, 170, .26);
+  box-shadow: 0 0 0 1px rgba(255, 222, 170, .1), 0 16px 34px rgba(0, 0, 0, .26);
+}
+
+#screen-battle.is-calm .lock-panel .lock-hint { color: rgba(255, 238, 208, .5); }
+
+/* The sword-side key cluster says Plant / Serve in a calmer hand. */
+#screen-battle.is-calm .key-single {
+  border-color: rgba(255, 222, 170, .3);
+  color: var(--calm-gold);
+}
+
+#screen-battle.is-calm #btn-touch-lock {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 222, 170, .22), rgba(70, 48, 36, .55));
+  border-color: rgba(255, 222, 170, .34);
+  color: var(--calm-gold);
+}
+
+#screen-battle.is-calm .judge { color: var(--calm-gold); }
+
+#screen-battle.is-calm .potion-feed { opacity: .55; }
+
+/* The field is the arena; keep the ring's empty middle truly empty. */
+#screen-battle.is-calm #minion-rail,
+#screen-battle.is-calm #warning,
+#screen-battle.is-calm #warning-edge {
+  display: none !important;
+}
+
+/* ── results ───────────────────────────────────────────────────────────── */
+#overlay-results.is-calm .res-loot { border-color: rgba(255, 222, 170, .2); }
+
+/* ── the selector, when Harvest & Hearth is the dream facing you ───────── */
+.dc-route.is-hidden { display: none !important; }
+
+/* The two rooms are two rings, not two names — the chip takes the scene's
+   own language: a small circle, a letter and a mark when it has been kept. */
+#route-chips:has([data-calm]) { gap: 6px; }
+#route-chips [data-calm] {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+}
+#route-chips [data-calm]::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 214, 160, .4);
+  vertical-align: -4px;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 222, 170, .28), rgba(255, 222, 170, 0));
+}
+#route-chips [data-calm][title*='Hearth']::before {
+  border-color: rgba(241, 170, 130, .45);
+  background: radial-gradient(circle at 50% 60%, rgba(255, 168, 110, .32), rgba(255, 168, 110, 0));
+}
+#route-chips [data-calm] .route-mark { margin-left: 5px; }
+
+.route-chip .route-rank.r-calm {
+  color: rgba(255, 214, 160, .8);
+  border-color: rgba(255, 214, 160, .4);
+}
+
+.route-chip.is-cleared .route-rank.r-calm { color: rgba(207, 227, 182, .9); }
+
+/* ── tutorial note 05 ──────────────────────────────────────────────────── */
+.tutorial-block.is-calm-note {
+  border-left: 2px solid rgba(255, 214, 160, .35);
+  background: linear-gradient(90deg, rgba(255, 214, 160, .05), rgba(255, 214, 160, 0));
+}
+
+.tutorial-block.is-calm-note kbd,
+.is-calm-note kbd {
+  border-color: rgba(255, 214, 160, .35);
+  color: var(--calm-gold, #ffe2a8);
+}
+
+/* ── a warm page, hearth-side ──────────────────────────────────────────── */
+body.is-hearth { background: #1a1210; }
+
+@media (prefers-reduced-motion: reduce) {
+  #screen-battle.is-calm .lock-panel.is-target-minion { transition: none; }
+}
