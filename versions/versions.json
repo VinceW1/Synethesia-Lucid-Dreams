@@ -5,6 +5,16 @@
   "current": "v0.2.1",
   "versions": [
     {
+      "id": "v0.3.0",
+      "label": "New — Harvest & Hearth (Dream 02)",
+      "path": "versions/v0.3.0/",
+      "game": "Dream 02: Harvest & Hearth",
+      "status": "available",
+      "enemies": 0,
+      "summary": "A calm gardening and cooking dream: the tender band, six rows of field, then the hearth, the guest and the dish. Issue pass: no dead ends, per-dream controls, and a local two-player mode with a latency check.",
+      "tag": "v0.3.0"
+    },
+    {
       "id": "v0.2.1",
       "label": "Current — The Tenfold Road + Gentle Opening",
       "path": "current/",
